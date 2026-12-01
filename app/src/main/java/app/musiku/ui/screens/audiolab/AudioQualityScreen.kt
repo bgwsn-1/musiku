@@ -81,23 +81,51 @@ private class Effective(val quality: AudioQuality, val title: String, val format
 
 @Composable
 fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel = app.musiku.ui.screens.audiolab.rememberModulesViewModel()) {
-    val (stored, onQuality) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.AUTO)
+    val (quality, onQuality) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.AUTO)
     val (downloadQuality, onDownloadQuality) = rememberEnumPreference(
         app.musiku.constants.DownloadQualityKey,
         defaultValue = app.musiku.constants.DownloadQuality.HIGH,
     )
-    val quality = if (stored == AudioQuality.LOSSLESS) AudioQuality.HIGH else stored
     val context = LocalContext.current
     val metered = remember { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.isActiveNetworkMetered == true }
     val tier = if (quality == AudioQuality.AUTO) (if (metered) AudioQuality.MEDIUM else AudioQuality.HIGH) else quality
-    val option = YouTubeOptions.first { it.quality == tier }
-    val effective = Effective(tier, stringResource(R.string.aq_youtube_tier, stringResource(option.title)), stringResource(option.format))
+    val effectiveSubtitle = when (quality) {
+        AudioQuality.LOSSLESS -> "Unplotted · Hi-Res Lossless FLAC (hingga 24-bit/192 kHz)"
+        AudioQuality.HIGH, AudioQuality.AUTO -> "Unplotted · Lossless FLAC (fallback YouTube)"
+        else -> {
+            val option = YouTubeOptions.first { it.quality == tier }
+            "${stringResource(R.string.aq_youtube_tier, stringResource(option.title))} · ${stringResource(option.format)}"
+        }
+    }
 
     AudioLabPage(
         title = LabTitle(stringResource(R.string.aq_title_first), stringResource(R.string.aq_title_second), firstSize = 40.sp, secondSize = 64.sp),
         onBack = { navController.navigateUp() },
-        subtitle = "${effective.title} · ${effective.format}",
+        subtitle = effectiveSubtitle,
     ) {
+        LabSheetTitle("Unplotted · Lossless FLAC")
+        LabGroup {
+            ProviderCaption(
+                logo = R.drawable.provider_apple_music,
+                name = "Unplotted (Apple Music FLAC)",
+                status = if (quality != AudioQuality.LOW && quality != AudioQuality.MEDIUM) stringResource(R.string.aq_youtube_status_on) else stringResource(R.string.aq_youtube_status_off),
+                on = quality != AudioQuality.LOW && quality != AudioQuality.MEDIUM,
+            )
+            QualityRow(
+                title = "Hi-Res Lossless",
+                description = "FLAC hingga 24-bit / 192 kHz (fallback otomatis ke YouTube jika tidak tersedia)",
+                selected = quality == AudioQuality.LOSSLESS,
+                enabled = true,
+            ) { onQuality(AudioQuality.LOSSLESS) }
+            QualityRow(
+                title = "Lossless",
+                description = "FLAC 16-bit / 44.1–48 kHz (lebih cepat buffering, fallback YouTube)",
+                selected = quality == AudioQuality.HIGH || quality == AudioQuality.AUTO,
+                enabled = true,
+            ) { onQuality(AudioQuality.HIGH) }
+        }
+
+        Spacer(Modifier.height(24.dp))
         LabSheetTitle(stringResource(R.string.aq_section_streaming))
         LabGroup {
             ProviderCaption(

@@ -75,6 +75,11 @@ class OfflineDownloads(
         }
     }
 
+    private val playerKeyFactory: CacheKeyFactory = CacheKeyFactory { spec ->
+        val base = keyFactory.buildCacheKey(spec)
+        if (streams.preferLossless) "flac:$base" else "yt:$base"
+    }
+
     private val httpFactory: DefaultHttpDataSource.Factory = DefaultHttpDataSource.Factory()
         .setUserAgent(USER_AGENT)
         .setAllowCrossProtocolRedirects(true)
@@ -106,7 +111,7 @@ class OfflineDownloads(
     fun playbackDataSourceFactory(): DataSource.Factory {
         val playerCacheFactory = CacheDataSource.Factory()
             .setCache(playerCache)
-            .setCacheKeyFactory(keyFactory)
+            .setCacheKeyFactory(playerKeyFactory)
             .setUpstreamDataSourceFactory(resolvingFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 

@@ -89,6 +89,7 @@ class MusikuApp : Application() {
             audioLabDataStore.data.collect { prefs ->
                 val q = prefs[AudioQualityKey].toEnum(AudioQuality.AUTO)
                 streams.preferLossless = q != AudioQuality.LOW && q != AudioQuality.MEDIUM
+                streams.preferHiRes = q == AudioQuality.LOSSLESS
             }
         }
         scope.launch(Dispatchers.IO) {

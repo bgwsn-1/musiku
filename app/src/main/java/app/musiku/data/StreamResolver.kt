@@ -76,6 +76,9 @@ class StreamResolver(private val client: OkHttpClient) {
     @Volatile
     var preferLossless: Boolean = true
 
+    @Volatile
+    var preferHiRes: Boolean = true
+
     init {
         NewPipe.init(NpDownloader(client), Localization("id", "ID"))
     }
@@ -106,7 +109,7 @@ class StreamResolver(private val client: OkHttpClient) {
 
         val lossless = if (preferLossless) {
             tracks[videoId]?.let { track ->
-                runCatching { unplotted.resolveFlacBlocking(track, preferHiRes = true) }
+                runCatching { unplotted.resolveFlacBlocking(track, preferHiRes = preferHiRes) }
                     .onFailure { Log.w(TAG, "Unplotted failed for $videoId: ${it.message}") }
                     .getOrNull()
                     ?.let { match ->
