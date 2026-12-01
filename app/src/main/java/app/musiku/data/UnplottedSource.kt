@@ -67,6 +67,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
     private fun search(query: String, targetTitle: String, targetArtist: String, durationSec: Int?): Candidate? {
         val url = "$BASE_URL/search".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
+            .addQueryParameter("format", "lossless")
             .addQueryParameter("limit", "8")
             .build()
         val req = Request.Builder()
@@ -156,7 +157,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
             .header("Referer", "$BASE_URL/")
             .build()
 
-        repeat(4) { attempt ->
+        repeat(8) { attempt ->
             val ready = runCatching {
                 client.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) return@use false
@@ -166,7 +167,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
                 }
             }.getOrDefault(false)
             if (ready) return true
-            if (attempt < 3) Thread.sleep(1_200L)
+            if (attempt < 7) Thread.sleep(1_500L)
         }
         return false
     }

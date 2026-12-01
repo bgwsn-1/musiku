@@ -1,5 +1,7 @@
 package app.musiku.ui.components
 
+import app.musiku.data.StreamResolver.StreamQuality
+import app.musiku.ui.LocalApp
 import app.musiku.ui.theme.MIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -156,6 +158,23 @@ fun TextPromptDialog(
 
 @Composable
 fun InfoDialog(track: Track, onDismiss: () -> Unit) {
+    val musikuApp = LocalApp.current
+    val qualities by musikuApp.streams.qualities.collectAsState()
+    val playerUi by musikuApp.player.ui.collectAsState()
+    val resolvedQ = qualities[track.videoId] ?: StreamQuality.NONE
+    val detectedQ = if (playerUi.current?.videoId == track.videoId) playerUi.audioQuality else StreamQuality.NONE
+    val effectiveQ = when {
+        detectedQ == StreamQuality.HI_RES_LOSSLESS || resolvedQ == StreamQuality.HI_RES_LOSSLESS -> StreamQuality.HI_RES_LOSSLESS
+        detectedQ == StreamQuality.LOSSLESS || resolvedQ == StreamQuality.LOSSLESS -> StreamQuality.LOSSLESS
+        detectedQ == StreamQuality.LOSSY || resolvedQ == StreamQuality.LOSSY -> StreamQuality.LOSSY
+        else -> StreamQuality.NONE
+    }
+    val audioSourceLabel = when (effectiveQ) {
+        StreamQuality.HI_RES_LOSSLESS -> "Unplotted · Hi-Res Lossless (FLAC)"
+        StreamQuality.LOSSLESS -> "Unplotted · Lossless (FLAC)"
+        StreamQuality.LOSSY -> "YouTube Music (AAC / Opus)"
+        StreamQuality.NONE -> "Belum diputar"
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = glassDialogColor(),
@@ -163,7 +182,14 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         title = { Text("Info lagu", color = Tok.Label1, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Judul" to track.title, "Artis" to track.artist, "Album" to track.album, "Durasi" to track.duration, "ID" to track.videoId)
+                listOf(
+                    "Judul" to track.title,
+                    "Artis" to track.artist,
+                    "Album" to track.album,
+                    "Durasi" to track.duration,
+                    "Sumber audio" to audioSourceLabel,
+                    "ID" to track.videoId,
+                )
                     .filter { !it.second.isNullOrBlank() }
                     .forEach { (k, v) ->
                         Column {
