@@ -75,9 +75,10 @@ class OfflineDownloads(
         }
     }
 
-    private val playerKeyFactory: CacheKeyFactory = CacheKeyFactory { spec ->
-        val base = keyFactory.buildCacheKey(spec)
-        if (streams.preferLossless) "flac:$base" else "yt:$base"
+    private fun playerCacheKey(id: String, quality: StreamResolver.StreamQuality): String = when (quality) {
+        StreamResolver.StreamQuality.HI_RES_LOSSLESS -> "hires:$id"
+        StreamResolver.StreamQuality.LOSSLESS -> "flac_v2:$id"
+        else -> "yt:$id"
     }
 
     private val httpFactory: DefaultHttpDataSource.Factory = DefaultHttpDataSource.Factory()
@@ -105,21 +106,45 @@ class OfflineDownloads(
         }
 
     /**
-     * Read-only lookup on [downloadCache] falling through to [playerCache] (which caches
-     * streams resolved lazily via [resolvingFactory]).
+     * Read-only lookup on [downloadCache] falling through to [ResolvingDataSource] -> [playerCache].
+     * Resolving before [playerCache] ensures cache keys reflect the actual resolved source
+     * (`hires:` / `flac_v2:` vs `yt:`) so a YouTube fallback is never cached under a lossless key.
      */
     fun playbackDataSourceFactory(): DataSource.Factory {
         val playerCacheFactory = CacheDataSource.Factory()
             .setCache(playerCache)
-            .setCacheKeyFactory(playerKeyFactory)
-            .setUpstreamDataSourceFactory(resolvingFactory)
+            .setCacheKeyFactory(keyFactory)
+            .setUpstreamDataSourceFactory(DefaultDataSource.Factory(ctx, httpFactory))
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+
+        val playbackResolvingFactory = ResolvingDataSource.Factory(playerCacheFactory) { spec: DataSpec ->
+            if (spec.uri.scheme == STREAM_SCHEME) {
+                val id = spec.uri.lastPathSegment ?: throw IOException("bad track uri")
+                val resolved = try {
+                    streams.resolveStreamBlocking(id)
+                } catch (e: Exception) {
+                    val cachedKey = listOf("hires:$id", "flac_v2:$id", "yt:$id")
+                        .firstOrNull { playerCache.getCachedBytes(it, 0, 1) > 0L }
+                    if (cachedKey != null) {
+                        return@Factory spec.buildUpon().setKey(cachedKey).build()
+                    }
+                    throw IOException("resolve failed: ${e.message}", e)
+                }
+                spec.buildUpon()
+                    .setUri(Uri.parse(resolved.url))
+                    .setKey(playerCacheKey(id, resolved.quality))
+                    .setHttpRequestHeaders(spec.httpRequestHeaders + ("User-Agent" to resolved.userAgent))
+                    .build()
+            } else {
+                spec
+            }
+        }
 
         return CacheDataSource.Factory()
             .setCache(downloadCache)
             .setCacheKeyFactory(keyFactory)
             .setCacheWriteDataSinkFactory(null)
-            .setUpstreamDataSourceFactory(playerCacheFactory)
+            .setUpstreamDataSourceFactory(playbackResolvingFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 
