@@ -215,8 +215,8 @@ private fun equalizerStatus(eq: EqSettings, userPresets: Map<String, String>): S
 
 @Composable
 private fun qualityName(q: AudioQuality, firstProvider: String?): String = when (q) {
-    AudioQuality.LOSSLESS -> "Unplotted · Hi-Res FLAC"
-    AudioQuality.HIGH, AudioQuality.AUTO -> "Unplotted · Lossless FLAC"
+    AudioQuality.LOSSLESS -> "Apple Music · Hi-Res FLAC"
+    AudioQuality.HIGH, AudioQuality.AUTO -> "Apple Music · Lossless FLAC"
     else -> stringResource(
         R.string.lab_quality_youtube,
         stringResource(

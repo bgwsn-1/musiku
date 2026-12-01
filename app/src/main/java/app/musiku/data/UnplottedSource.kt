@@ -38,7 +38,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
         val durationSec = parseDurationSec(track.duration)
 
         val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec)
-            ?: return ResolveResult.Miss("Tidak ditemukan di Unplotted ($cleanTitle${if (cleanArtist.isNotBlank()) " - $cleanArtist" else ""})")
+            ?: return ResolveResult.Miss("Tidak ditemukan di Apple Music ($cleanTitle${if (cleanArtist.isNotBlank()) " - $cleanArtist" else ""})")
         val format = when {
             preferHiRes && candidate.hasHiRes -> "hires"
             candidate.hasLossless || candidate.hasHiRes -> "lossless"

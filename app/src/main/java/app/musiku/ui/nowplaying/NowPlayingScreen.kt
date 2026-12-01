@@ -621,8 +621,8 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
                 title = { Text(if (isHiRes) "Hi-Res Lossless" else "Lossless", fontWeight = FontWeight.Bold) },
                 text = {
                     Text(
-                        if (isHiRes) "Audio FLAC Hi-Res Lossless (hingga 24-bit/192 kHz) langsung dari Unplotted."
-                        else "Audio FLAC Lossless (16-bit/44.1 kHz – 24-bit/48 kHz) langsung dari Unplotted.",
+                        if (isHiRes) "Audio FLAC Hi-Res Lossless (hingga 24-bit/192 kHz) — metadata dari Apple Music."
+                        else "Audio FLAC Lossless (16-bit/44.1 kHz – 24-bit/48 kHz) — metadata dari Apple Music.",
                         fontSize = 14.sp,
                     )
                 },

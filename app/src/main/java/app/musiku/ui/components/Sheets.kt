@@ -171,8 +171,8 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         else -> StreamQuality.NONE
     }
     val audioSourceLabel = when (effectiveQ) {
-        StreamQuality.HI_RES_LOSSLESS -> "Unplotted · Hi-Res Lossless (FLAC)"
-        StreamQuality.LOSSLESS -> "Unplotted · Lossless (FLAC)"
+        StreamQuality.HI_RES_LOSSLESS -> "Apple Music · Hi-Res Lossless (FLAC)"
+        StreamQuality.LOSSLESS -> "Apple Music · Lossless (FLAC)"
         StreamQuality.LOSSY -> "YouTube Music (AAC / Opus)"
         StreamQuality.NONE -> "Belum diputar"
     }
@@ -189,7 +189,7 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     "Album" to track.album,
                     "Durasi" to track.duration,
                     "Sumber audio" to audioSourceLabel,
-                    "Detail Unplotted" to notes[track.videoId],
+                    "Detail Lossless" to notes[track.videoId],
                     "ID" to track.videoId,
                 )
                     .filter { !it.second.isNullOrBlank() }

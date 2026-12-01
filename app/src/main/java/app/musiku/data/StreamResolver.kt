@@ -122,7 +122,7 @@ class StreamResolver(private val client: OkHttpClient) {
                     is UnplottedSource.ResolveResult.Ok -> {
                         val match = res.match
                         val q = if (match.format == "hires") StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
-                        note = "Unplotted ${match.format} FLAC (id=${match.id})"
+                        note = "Apple Music ${match.format} FLAC (id=${match.id})"
                         ResolvedStream(match.streamUrl, USER_AGENT, q)
                     }
                     is UnplottedSource.ResolveResult.Miss -> {

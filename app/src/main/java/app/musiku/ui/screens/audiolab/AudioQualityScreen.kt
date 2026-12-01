@@ -90,8 +90,8 @@ fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel =
     val metered = remember { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.isActiveNetworkMetered == true }
     val tier = if (quality == AudioQuality.AUTO) (if (metered) AudioQuality.MEDIUM else AudioQuality.HIGH) else quality
     val effectiveSubtitle = when (quality) {
-        AudioQuality.LOSSLESS -> "Unplotted · Hi-Res Lossless FLAC (hingga 24-bit/192 kHz)"
-        AudioQuality.HIGH, AudioQuality.AUTO -> "Unplotted · Lossless FLAC (fallback YouTube)"
+        AudioQuality.LOSSLESS -> "Apple Music · Hi-Res Lossless FLAC (hingga 24-bit/192 kHz)"
+        AudioQuality.HIGH, AudioQuality.AUTO -> "Apple Music · Lossless FLAC (fallback YouTube)"
         else -> {
             val option = YouTubeOptions.first { it.quality == tier }
             "${stringResource(R.string.aq_youtube_tier, stringResource(option.title))} · ${stringResource(option.format)}"
@@ -103,11 +103,11 @@ fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel =
         onBack = { navController.navigateUp() },
         subtitle = effectiveSubtitle,
     ) {
-        LabSheetTitle("Unplotted · Lossless FLAC")
+        LabSheetTitle("Apple Music · Lossless FLAC")
         LabGroup {
             ProviderCaption(
                 logo = R.drawable.provider_apple_music,
-                name = "Unplotted (Apple Music FLAC)",
+                name = "Apple Music (FLAC)",
                 status = if (quality != AudioQuality.LOW && quality != AudioQuality.MEDIUM) stringResource(R.string.aq_youtube_status_on) else stringResource(R.string.aq_youtube_status_off),
                 on = quality != AudioQuality.LOW && quality != AudioQuality.MEDIUM,
             )
