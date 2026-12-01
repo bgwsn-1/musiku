@@ -160,6 +160,7 @@ fun TextPromptDialog(
 fun InfoDialog(track: Track, onDismiss: () -> Unit) {
     val musikuApp = LocalApp.current
     val qualities by musikuApp.streams.qualities.collectAsState()
+    val notes by musikuApp.streams.notes.collectAsState()
     val playerUi by musikuApp.player.ui.collectAsState()
     val resolvedQ = qualities[track.videoId] ?: StreamQuality.NONE
     val detectedQ = if (playerUi.current?.videoId == track.videoId) playerUi.audioQuality else StreamQuality.NONE
@@ -188,6 +189,7 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     "Album" to track.album,
                     "Durasi" to track.duration,
                     "Sumber audio" to audioSourceLabel,
+                    "Detail Unplotted" to notes[track.videoId],
                     "ID" to track.videoId,
                 )
                     .filter { !it.second.isNullOrBlank() }

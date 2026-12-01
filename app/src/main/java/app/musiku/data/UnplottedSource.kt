@@ -26,28 +26,37 @@ class UnplottedSource(baseClient: OkHttpClient) {
         val streamUrl: String,
     )
 
-    fun resolveFlacBlocking(track: Track, preferHiRes: Boolean = true): Match? {
+    sealed interface ResolveResult {
+        data class Ok(val match: Match) : ResolveResult
+        data class Miss(val reason: String) : ResolveResult
+    }
+
+    fun resolveFlacWithReasonBlocking(track: Track, preferHiRes: Boolean = true): ResolveResult {
         val cleanTitle = cleanQuery(track.title)
-        if (cleanTitle.isBlank()) return null
+        if (cleanTitle.isBlank()) return ResolveResult.Miss("Judul kosong")
         val cleanArtist = track.artist?.let(::cleanArtist).orEmpty()
         val durationSec = parseDurationSec(track.duration)
 
-        val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec) ?: return null
+        val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec)
+            ?: return ResolveResult.Miss("Tidak ditemukan di Unplotted ($cleanTitle${if (cleanArtist.isNotBlank()) " - $cleanArtist" else ""})")
         val format = when {
             preferHiRes && candidate.hasHiRes -> "hires"
             candidate.hasLossless || candidate.hasHiRes -> "lossless"
-            else -> return null
+            else -> return ResolveResult.Miss("Tidak ada stream lossless untuk id=${candidate.id}")
         }
 
         if (!warmTrack(candidate.id, format)) {
             Log.w(TAG, "warm failed for ${candidate.id} ($format), falling back")
-            return null
+            return ResolveResult.Miss("Warm timeout untuk id=${candidate.id} ($format)")
         }
 
         val streamUrl = "$BASE_URL/stream/${candidate.id}?storefront=$STOREFRONT&format=$format"
         Log.i(TAG, "resolved '${track.title}' -> Unplotted $format FLAC (id=${candidate.id})")
-        return Match(candidate.id, format, streamUrl)
+        return ResolveResult.Ok(Match(candidate.id, format, streamUrl))
     }
+
+    fun resolveFlacBlocking(track: Track, preferHiRes: Boolean = true): Match? =
+        (resolveFlacWithReasonBlocking(track, preferHiRes) as? ResolveResult.Ok)?.match
 
     private data class Candidate(
         val id: String,
@@ -110,7 +119,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
             // Duration guard: avoid live/remix/wrong-version mismatches.
             if (durationSec != null && durMs > 0L) {
                 val diff = abs(durMs / 1000.0 - durationSec)
-                if (diff > 10.0) continue
+                if (diff > 15.0) continue
             }
 
             val normTitle = normalize(cleanQuery(itemTitle))
@@ -136,7 +145,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
             }
             if (hasHiRes) score += 5.0
 
-            if (score > bestScore && score >= 80.0) {
+            if (score > bestScore && score >= 60.0) {
                 bestScore = score
                 best = Candidate(id, hasHiRes, hasLossless)
             }
@@ -157,7 +166,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
             .header("Referer", "$BASE_URL/")
             .build()
 
-        repeat(8) { attempt ->
+        repeat(12) { attempt ->
             val ready = runCatching {
                 client.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) return@use false
@@ -167,7 +176,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
                 }
             }.getOrDefault(false)
             if (ready) return true
-            if (attempt < 7) Thread.sleep(1_500L)
+            if (attempt < 11) Thread.sleep(1_500L)
         }
         return false
     }

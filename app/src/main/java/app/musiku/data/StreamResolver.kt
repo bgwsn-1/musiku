@@ -72,6 +72,8 @@ class StreamResolver(private val client: OkHttpClient) {
     private val unplotted = UnplottedSource(client)
     private val _qualities = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
     val qualities: StateFlow<Map<String, StreamQuality>> = _qualities.asStateFlow()
+    private val _notes = MutableStateFlow<Map<String, String>>(emptyMap())
+    val notes: StateFlow<Map<String, String>> = _notes.asStateFlow()
 
     @Volatile
     var preferLossless: Boolean = true
@@ -107,17 +109,33 @@ class StreamResolver(private val client: OkHttpClient) {
             cache.remove(videoId)
         }
 
+        var note = ""
         val lossless = if (preferLossless) {
-            tracks[videoId]?.let { track ->
-                runCatching { unplotted.resolveFlacBlocking(track, preferHiRes = preferHiRes) }
-                    .onFailure { Log.w(TAG, "Unplotted failed for $videoId: ${it.message}") }
-                    .getOrNull()
-                    ?.let { match ->
+            val track = tracks[videoId]
+            if (track == null) {
+                note = "Metadata lagu belum terdaftar"
+                null
+            } else {
+                when (val res = runCatching { unplotted.resolveFlacWithReasonBlocking(track, preferHiRes = preferHiRes) }
+                    .getOrElse { UnplottedSource.ResolveResult.Miss("Error: ${it.message}") }
+                ) {
+                    is UnplottedSource.ResolveResult.Ok -> {
+                        val match = res.match
                         val q = if (match.format == "hires") StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
+                        note = "Unplotted ${match.format} FLAC (id=${match.id})"
                         ResolvedStream(match.streamUrl, USER_AGENT, q)
                     }
+                    is UnplottedSource.ResolveResult.Miss -> {
+                        note = res.reason
+                        null
+                    }
+                }
             }
-        } else null
+        } else {
+            note = "Lossless dimatikan di Audio Quality"
+            null
+        }
+        if (note.isNotEmpty()) _notes.value = _notes.value + (videoId to note)
 
         val resolved = lossless
             ?: runCatching { resolveWithNewPipe(videoId) }
