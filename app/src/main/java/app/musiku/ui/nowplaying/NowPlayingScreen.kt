@@ -573,32 +573,36 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
         Spacer(Modifier.height(6.dp))
         val musikuApp = LocalApp.current
         val qualities by musikuApp.streams.qualities.collectAsState()
-        val quality = qualities[state.track.videoId] ?: StreamQuality.NONE
+        val playerUi by musikuApp.player.ui.collectAsState()
+        val resolvedQ = qualities[state.track.videoId] ?: StreamQuality.NONE
+        val quality = when {
+            playerUi.audioQuality == StreamQuality.HI_RES_LOSSLESS || resolvedQ == StreamQuality.HI_RES_LOSSLESS -> StreamQuality.HI_RES_LOSSLESS
+            playerUi.audioQuality == StreamQuality.LOSSLESS || resolvedQ == StreamQuality.LOSSLESS -> StreamQuality.LOSSLESS
+            else -> resolvedQ
+        }
         var showQualityInfo by remember { mutableStateOf(false) }
-        Row(
+        Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), // Align with internal slider padding
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             RollingTime(
                 seconds = state.positionSec.roundToLong(),
                 prefix = "",
                 color = Color.White.copy(alpha = 0.3f),
-                modifier = Modifier.plusChrome(),
+                modifier = Modifier.align(Alignment.CenterStart).plusChrome(),
                 animate = active,
             )
             if (quality == StreamQuality.LOSSLESS || quality == StreamQuality.HI_RES_LOSSLESS) {
                 LosslessBadge(
                     hiRes = quality == StreamQuality.HI_RES_LOSSLESS,
                     onClick = { showQualityInfo = true },
-                    modifier = Modifier.plusChrome(),
+                    modifier = Modifier.align(Alignment.Center).plusChrome(),
                 )
             }
             RollingTime(
                 seconds = if (duration > 0f) (duration - state.positionSec).roundToLong().coerceAtLeast(0) else 0,
                 prefix = "-",
                 color = Color.White.copy(alpha = 0.3f),
-                modifier = Modifier.plusChrome(),
+                modifier = Modifier.align(Alignment.CenterEnd).plusChrome(),
                 animate = active,
             )
         }

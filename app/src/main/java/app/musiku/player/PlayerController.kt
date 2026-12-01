@@ -10,11 +10,13 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.musiku.data.Library
+import app.musiku.data.StreamResolver.StreamQuality
 import app.musiku.data.YtMusic
 import app.musiku.model.RepeatMode
 import app.musiku.model.Track
@@ -52,6 +54,7 @@ data class PlayerUi(
     /** index of the first track that autoplay appended (null = none) */
     val autoplayFrom: Int? = null,
     val sleepLabel: String? = null,
+    val audioQuality: StreamQuality = StreamQuality.NONE,
 )
 
 /**
@@ -170,6 +173,7 @@ class PlayerController(
         val c = controller ?: return
         val idx = c.currentMediaItemIndex
         val dur = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000f } ?: 0f
+        val detectedQuality = detectAudioQuality(c)
         _position.value = (c.currentPosition / 1000f).coerceAtLeast(0f)
         _ui.value = _ui.value.copy(
             current = queueCache.getOrNull(idx),
@@ -181,7 +185,23 @@ class PlayerController(
             shuffle = c.shuffleModeEnabled,
             repeat = when (c.repeatMode) { Player.REPEAT_MODE_ALL -> RepeatMode.All; Player.REPEAT_MODE_ONE -> RepeatMode.One; else -> RepeatMode.Off },
             autoplayFrom = autoplayFrom,
+            audioQuality = detectedQuality,
         )
+    }
+
+    private fun detectAudioQuality(c: MediaController): StreamQuality {
+        for (group in c.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO || !group.isSelected) continue
+            for (i in 0 until group.length) {
+                if (!group.isTrackSelected(i)) continue
+                val fmt = group.getTrackFormat(i)
+                if (fmt.sampleMimeType == MimeTypes.AUDIO_FLAC) {
+                    return if (fmt.sampleRate > 48_000) StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
+                }
+                return StreamQuality.LOSSY
+            }
+        }
+        return StreamQuality.NONE
     }
 
     private fun noteRecent() {

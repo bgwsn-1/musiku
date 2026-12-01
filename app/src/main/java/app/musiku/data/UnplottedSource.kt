@@ -16,8 +16,8 @@ import kotlin.math.abs
  */
 class UnplottedSource(baseClient: OkHttpClient) {
     private val client = baseClient.newBuilder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
         .build()
 
     data class Match(
