@@ -53,11 +53,27 @@ class AudioOutputs(private val context: Context) {
     private val _mixer = MutableStateFlow<Mixer?>(null)
     val mixer: StateFlow<Mixer?> = _mixer.asStateFlow()
 
+    data class ActiveOutputInfo(
+        val backend: app.musiku.constants.AudioOutputBackend = app.musiku.constants.AudioOutputBackend.AUDIOTRACK,
+        val sampleRate: Int = 0,
+        val bits: Int = 0,
+        val isFloat: Boolean = false,
+        val latencyMs: Int? = null,
+    )
+
     private val _activeBackend = MutableStateFlow(app.musiku.constants.AudioOutputBackend.AUDIOTRACK)
     val activeBackend: StateFlow<app.musiku.constants.AudioOutputBackend> = _activeBackend.asStateFlow()
 
+    private val _activeOutputInfo = MutableStateFlow(ActiveOutputInfo())
+    val activeOutputInfo: StateFlow<ActiveOutputInfo> = _activeOutputInfo.asStateFlow()
+
     fun reportActiveBackend(backend: app.musiku.constants.AudioOutputBackend) {
         _activeBackend.value = backend
+    }
+
+    fun reportActiveOutput(info: ActiveOutputInfo) {
+        _activeBackend.value = info.backend
+        _activeOutputInfo.value = info
     }
 
     // an AudioDeviceInfo id only lives as long as the connection, so the pick isn't saved: unplugged, it's gone

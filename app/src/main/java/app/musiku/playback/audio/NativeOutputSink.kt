@@ -48,10 +48,28 @@ class NativeOutputSink(
 
     private var inputFormat: Format? = null
     private var outFormat: AudioFormat = AudioFormat.NOT_SET
-    private var activeBackend = AudioOutputs.Kind.PHONE // unused; tracked via AudioOutputBackend
     private var openedBackend = app.musiku.constants.AudioOutputBackend.AUDIOTRACK
     private var handle: Long = 0L
     private var isFloatOutput = false
+
+    fun currentOutputInfo(): AudioOutputs.ActiveOutputInfo {
+        val rate = outFormat.sampleRate
+        val latency = when {
+            handle == 0L || rate <= 0 -> null
+            openedBackend == app.musiku.constants.AudioOutputBackend.AAUDIO ->
+                OutputNative.aaudioLatencyMs(handle).takeIf { it > 0 }
+            openedBackend == app.musiku.constants.AudioOutputBackend.OPENSL_ES ->
+                (4096 * 1000) / rate
+            else -> null
+        }
+        return AudioOutputs.ActiveOutputInfo(
+            backend = openedBackend,
+            sampleRate = rate,
+            bits = if (isFloatOutput) 32 else 16,
+            isFloat = isFloatOutput,
+            latencyMs = latency,
+        )
+    }
 
     private var startUs = C.TIME_UNSET
     private var writtenFrames = 0L

@@ -15,6 +15,7 @@ object OutputNative {
     external fun aaudioPause(handle: Long)
     external fun aaudioFlush(handle: Long)
     external fun aaudioPlayedFrames(handle: Long): Long
+    external fun aaudioLatencyMs(handle: Long): Int
     external fun aaudioClose(handle: Long)
 
     external fun openslSupported(): Boolean

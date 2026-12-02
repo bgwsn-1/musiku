@@ -55,6 +55,7 @@ data class PlayerUi(
     val autoplayFrom: Int? = null,
     val sleepLabel: String? = null,
     val audioQuality: StreamQuality = StreamQuality.NONE,
+    val audioBitrateKbps: Int = 0,
 )
 
 /**
@@ -173,7 +174,7 @@ class PlayerController(
         val c = controller ?: return
         val idx = c.currentMediaItemIndex
         val dur = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000f } ?: 0f
-        val detectedQuality = detectAudioQuality(c)
+        val (detectedQuality, detectedBitrateKbps) = detectAudioInfo(c)
         _position.value = (c.currentPosition / 1000f).coerceAtLeast(0f)
         _ui.value = _ui.value.copy(
             current = queueCache.getOrNull(idx),
@@ -186,22 +187,27 @@ class PlayerController(
             repeat = when (c.repeatMode) { Player.REPEAT_MODE_ALL -> RepeatMode.All; Player.REPEAT_MODE_ONE -> RepeatMode.One; else -> RepeatMode.Off },
             autoplayFrom = autoplayFrom,
             audioQuality = detectedQuality,
+            audioBitrateKbps = detectedBitrateKbps,
         )
     }
 
-    private fun detectAudioQuality(c: MediaController): StreamQuality {
+    private fun detectAudioInfo(c: MediaController): Pair<StreamQuality, Int> {
         for (group in c.currentTracks.groups) {
             if (group.type != C.TRACK_TYPE_AUDIO || !group.isSelected) continue
             for (i in 0 until group.length) {
                 if (!group.isTrackSelected(i)) continue
                 val fmt = group.getTrackFormat(i)
-                if (fmt.sampleMimeType == MimeTypes.AUDIO_FLAC) {
-                    return if (fmt.sampleRate > 48_000) StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
+                val bps = fmt.bitrate.takeIf { it > 0 } ?: fmt.averageBitrate.takeIf { it > 0 } ?: 0
+                val kbps = bps / 1000
+                val quality = if (fmt.sampleMimeType == MimeTypes.AUDIO_FLAC) {
+                    if (fmt.sampleRate > 48_000) StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
+                } else {
+                    StreamQuality.LOSSY
                 }
-                return StreamQuality.LOSSY
+                return quality to kbps
             }
         }
-        return StreamQuality.NONE
+        return StreamQuality.NONE to 0
     }
 
     private fun noteRecent() {

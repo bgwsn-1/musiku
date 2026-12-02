@@ -76,6 +76,7 @@ struct AAudioApi {
     int32_t (*sampleRate)(AAudioStream *) = nullptr;
     int32_t (*channelCount)(AAudioStream *) = nullptr;
     aaudio_format_t (*format)(AAudioStream *) = nullptr;
+    int32_t (*bufferSizeFrames)(AAudioStream *) = nullptr;
 };
 
 AAudioApi &aaudioApi() {
@@ -106,6 +107,7 @@ AAudioApi &aaudioApi() {
         a.sampleRate = reinterpret_cast<decltype(a.sampleRate)>(find("AAudioStream_getSampleRate"));
         a.channelCount = reinterpret_cast<decltype(a.channelCount)>(find("AAudioStream_getChannelCount"));
         a.format = reinterpret_cast<decltype(a.format)>(find("AAudioStream_getFormat"));
+        a.bufferSizeFrames = reinterpret_cast<decltype(a.bufferSizeFrames)>(find("AAudioStream_getBufferSizeInFrames"));
         a.ready = a.createBuilder && a.setSharingMode && a.setPerformanceMode && a.setFormat && a.setSampleRate &&
                   a.setChannelCount && a.setDirection && a.setDataCallback && a.openStream && a.deleteBuilder &&
                   a.start && a.pause && a.flush && a.stop && a.close && a.sampleRate && a.channelCount && a.format;
@@ -356,6 +358,17 @@ Java_app_musiku_playback_audio_OutputNative_aaudioPlayedFrames(JNIEnv *, jobject
     SharedAAudio *s = aaudioOf(handle);
     std::lock_guard<std::mutex> guard(s->lock);
     return static_cast<jlong>(s->played);
+}
+
+JNIEXPORT jint JNICALL
+Java_app_musiku_playback_audio_OutputNative_aaudioLatencyMs(JNIEnv *, jobject, jlong handle) {
+    SharedAAudio *s = aaudioOf(handle);
+    if (!s || !s->stream) return 0;
+    AAudioApi &a = aaudioApi();
+    int32_t rate = a.sampleRate ? a.sampleRate(s->stream) : 0;
+    int32_t bufFrames = a.bufferSizeFrames ? a.bufferSizeFrames(s->stream) : 0;
+    if (rate <= 0 || bufFrames <= 0) return 0;
+    return static_cast<jint>((static_cast<int64_t>(bufFrames) * 1000LL) / rate);
 }
 
 JNIEXPORT void JNICALL

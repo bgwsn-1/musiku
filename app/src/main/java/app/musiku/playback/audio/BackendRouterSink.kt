@@ -1,7 +1,10 @@
 package app.musiku.playback.audio
 
+import android.media.AudioFormat
+import android.media.AudioTrack
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
+import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.Clock
@@ -59,21 +62,57 @@ class BackendRouterSink(
             active = target
         }
         activeBackend = backend
-        outputs.reportActiveBackend(activeBackend)
         try {
             active.configure(inputFormat, specifiedBufferSize, outputChannels)
+            reportOutput(inputFormat)
         } catch (t: Throwable) {
             if (active !== audioTrackSink) {
                 Timber.w(t, "Native output %s failed, falling back to AudioTrack", backend)
                 active.reset()
                 active = audioTrackSink
                 activeBackend = AudioOutputBackend.AUDIOTRACK
-                outputs.reportActiveBackend(activeBackend)
                 active.configure(inputFormat, specifiedBufferSize, outputChannels)
+                reportOutput(inputFormat)
             } else {
                 throw t
             }
         }
+    }
+
+    private fun reportOutput(inputFormat: Format) {
+        if (active === nativeSink) {
+            outputs.reportActiveOutput(nativeSink.currentOutputInfo())
+            return
+        }
+        val rate = inputFormat.sampleRate
+        val enc = inputFormat.pcmEncoding
+        val isFloat = enc == C.ENCODING_PCM_FLOAT
+        val bits = when (enc) {
+            C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_32BIT -> 32
+            C.ENCODING_PCM_24BIT -> 24
+            else -> 16
+        }
+        val chMask = if (inputFormat.channelCount == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
+        val aEnc = when (enc) {
+            C.ENCODING_PCM_FLOAT -> AudioFormat.ENCODING_PCM_FLOAT
+            C.ENCODING_PCM_24BIT -> AudioFormat.ENCODING_PCM_24BIT_PACKED
+            C.ENCODING_PCM_32BIT -> AudioFormat.ENCODING_PCM_32BIT
+            else -> AudioFormat.ENCODING_PCM_16BIT
+        }
+        val bytesPerFrame = inputFormat.channelCount.coerceAtLeast(1) * (bits / 8)
+        val minBytes = if (rate > 0) AudioTrack.getMinBufferSize(rate, chMask, aEnc) else 0
+        val latencyMs = if (rate > 0 && minBytes > 0 && bytesPerFrame > 0) {
+            ((minBytes / bytesPerFrame) * 1000) / rate
+        } else null
+        outputs.reportActiveOutput(
+            AudioOutputs.ActiveOutputInfo(
+                backend = AudioOutputBackend.AUDIOTRACK,
+                sampleRate = rate,
+                bits = bits,
+                isFloat = isFloat,
+                latencyMs = latencyMs,
+            ),
+        )
     }
 
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
@@ -93,8 +132,8 @@ class BackendRouterSink(
                 active.reset()
                 active = audioTrackSink
                 activeBackend = AudioOutputBackend.AUDIOTRACK
-                outputs.reportActiveBackend(activeBackend)
                 active.configure(lastFormat!!, lastBufferSize, lastChannels)
+                reportOutput(lastFormat!!)
                 if (playing) active.play()
                 active.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
             } else {

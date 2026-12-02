@@ -162,7 +162,7 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
     val qualities by musikuApp.streams.qualities.collectAsState()
     val notes by musikuApp.streams.notes.collectAsState()
     val playerUi by musikuApp.player.ui.collectAsState()
-    val activeBackend by musikuApp.audioOutputs.activeBackend.collectAsState()
+    val activeOutput by musikuApp.audioOutputs.activeOutputInfo.collectAsState()
     val outputDevices by musikuApp.audioOutputs.devices.collectAsState()
     val passStatus by musikuApp.audioPass.status.collectAsState()
     val resolvedQ = qualities[track.videoId] ?: StreamQuality.NONE
@@ -180,11 +180,16 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         StreamQuality.LOSSY -> "YouTube Music (AAC / Opus)"
         StreamQuality.NONE -> str.notPlayedYet
     }
+    val bitrateLabel = if (playerUi.current?.videoId == track.videoId && playerUi.audioBitrateKbps > 0) {
+        "${playerUi.audioBitrateKbps} kbps"
+    } else null
     val audioOutputLabel = when (val ps = passStatus) {
-        is app.musiku.playback.audio.pass.AudioPass.Status.Playing ->
-            "Audio Pass (${ps.mode.name}) · ${ps.device} (${ps.sampleRate / 1000.0} kHz / ${ps.bits}-bit)"
+        is app.musiku.playback.audio.pass.AudioPass.Status.Playing -> {
+            val khz = formatKhz(ps.sampleRate)
+            "Audio Pass (${ps.mode.name}) · ${ps.device} · $khz · ${ps.bits}-bit"
+        }
         else -> {
-            val backendName = when (activeBackend) {
+            val backendName = when (activeOutput.backend) {
                 app.musiku.constants.AudioOutputBackend.AUDIOTRACK -> "AudioTrack (Default)"
                 app.musiku.constants.AudioOutputBackend.AAUDIO -> "AAudio"
                 app.musiku.constants.AudioOutputBackend.OPENSL_ES -> "OpenSL ES"
@@ -201,7 +206,16 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     }
                 }
             }
-            if (devLabel != null) "$backendName · $devLabel" else backendName
+            val specParts = buildList {
+                add(backendName)
+                if (devLabel != null) add(devLabel)
+                if (activeOutput.sampleRate > 0) add(formatKhz(activeOutput.sampleRate))
+                if (activeOutput.bits > 0) {
+                    add(if (activeOutput.isFloat) "${activeOutput.bits}-bit float" else "${activeOutput.bits}-bit")
+                }
+                activeOutput.latencyMs?.let { add("~${it} ms") }
+            }
+            specParts.joinToString(" · ")
         }
     }
     AlertDialog(
@@ -217,6 +231,7 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     str.infoAlbum to track.album,
                     str.infoDuration to track.duration,
                     str.infoAudioSource to audioSourceLabel,
+                    "Bitrate" to bitrateLabel,
                     str.infoAudioOutput to audioOutputLabel,
                     str.infoLosslessDetail to notes[track.videoId],
                     "ID" to track.videoId,
@@ -233,3 +248,6 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(str.close, color = Tok.Accent) } },
     )
 }
+
+private fun formatKhz(hz: Int): String =
+    if (hz % 1000 == 0) "${hz / 1000} kHz" else "${hz / 1000.0} kHz"
