@@ -90,6 +90,7 @@ class MusikuApp : Application() {
                 val q = prefs[AudioQualityKey].toEnum(AudioQuality.AUTO)
                 streams.preferLossless = q != AudioQuality.LOW && q != AudioQuality.MEDIUM
                 streams.preferHiRes = q == AudioQuality.LOSSLESS
+                audioOutputs.outputBackend = prefs[app.musiku.constants.AudioOutputBackendKey].toEnum(app.musiku.constants.AudioOutputBackend.AUDIOTRACK)
             }
         }
         scope.launch(Dispatchers.IO) {

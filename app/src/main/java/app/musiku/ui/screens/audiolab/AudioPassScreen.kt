@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import app.musiku.LocalPlayerConnection
 import app.musiku.R
+import app.musiku.constants.AudioOutputBackend
+import app.musiku.constants.AudioOutputBackendKey
 import app.musiku.constants.AudioPassFixedVolumeKey
 import app.musiku.constants.UsbDriverKey
 import app.musiku.constants.AudioPassMode
@@ -63,6 +65,7 @@ import app.musiku.playback.audio.AudioOutputs
 import app.musiku.playback.audio.BluetoothCodec
 import app.musiku.playback.audio.BluetoothCodecWatcher
 import app.musiku.playback.audio.LdacQuality
+import app.musiku.playback.audio.OutputNative
 import app.musiku.playback.audio.UsbDacDetails
 import app.musiku.playback.audio.UsbDacReader
 import app.musiku.playback.audio.pass.AudioPass
@@ -140,6 +143,32 @@ fun AudioPassScreen(navController: NavController) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OptionTile(stringResource(R.string.audiopass_prefer_usb), preferUsb, onPreferUsb, Modifier.weight(1f).fillMaxHeight())
             OptionTile(stringResource(R.string.audiopass_hires), hiRes, onHiRes, Modifier.weight(1f).fillMaxHeight())
+        }
+
+        Spacer(Modifier.height(24.dp))
+        LabSheetTitle("Audio Output")
+        val (backend, onBackend) = rememberEnumPreference(AudioOutputBackendKey, defaultValue = AudioOutputBackend.AUDIOTRACK)
+        LabGroup {
+            QualityRow(
+                title = "AudioTrack (Default)",
+                description = "Output standar Android melalui AudioTrack (mendukung semua perangkat & efek)",
+                selected = backend == AudioOutputBackend.AUDIOTRACK,
+                enabled = true,
+            ) { onBackend(AudioOutputBackend.AUDIOTRACK) }
+            val aaudioReady = remember { OutputNative.aaudioSupported() }
+            QualityRow(
+                title = "AAudio",
+                description = if (aaudioReady) "Output native berlatensi rendah (Android 8.0+)" else "Tidak didukung di perangkat ini (butuh Android 8.0+)",
+                selected = backend == AudioOutputBackend.AAUDIO,
+                enabled = aaudioReady,
+            ) { onBackend(AudioOutputBackend.AAUDIO) }
+            val openslReady = remember { OutputNative.openslSupported() }
+            QualityRow(
+                title = "OpenSL ES",
+                description = if (openslReady) "Output native OpenSL ES untuk kompatibilitas & performa audio" else "Tidak didukung di perangkat ini",
+                selected = backend == AudioOutputBackend.OPENSL_ES,
+                enabled = openslReady,
+            ) { onBackend(AudioOutputBackend.OPENSL_ES) }
         }
 
         Spacer(Modifier.height(24.dp))

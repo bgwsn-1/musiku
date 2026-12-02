@@ -11,7 +11,9 @@ val Context.audioLabDataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class AudioQuality { AUTO, HIGH, MEDIUM, LOW, LOSSLESS }
 enum class DownloadQuality { HIGH, MEDIUM, LOW }
+enum class AudioOutputBackend { AUDIOTRACK, AAUDIO, OPENSL_ES }
 val DownloadQualityKey = stringPreferencesKey("download_quality")
+val AudioOutputBackendKey = stringPreferencesKey("audio_output_backend")
 enum class AudioPassMode(val minSdk: Int) {
     SONG_RATE(34),
     BIT_PERFECT(34),

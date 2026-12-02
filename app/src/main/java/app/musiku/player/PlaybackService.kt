@@ -23,6 +23,9 @@ import app.musiku.eq.audio.ReverbAudioProcessor
 import app.musiku.eq.audio.SpatialAudioProcessor
 import app.musiku.eq.audio.StageAudioProcessor
 import app.musiku.eq.mixer.MixerAudioProcessor
+import androidx.media3.common.audio.AudioProcessor
+import app.musiku.playback.audio.BackendRouterSink
+import app.musiku.playback.audio.NativeOutputSink
 import app.musiku.playback.audio.PrecisionSink
 import app.musiku.playback.audio.pass.PassRouterSink
 import app.musiku.playback.audio.pass.PassSink
@@ -58,24 +61,23 @@ class PlaybackService : MediaSessionService() {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink {
-                val precisionSink = PrecisionSink(
-                    DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(true)
-                        .setEnableAudioTrackPlaybackParams(true)
-                        .setAudioProcessors(
-                            arrayOf(
-                                eqProcessor,
-                                mixerProcessor,
-                                StageAudioProcessor(app.audioFx),
-                                SpatialAudioProcessor(app.audioFx),
-                                ReverbAudioProcessor(app.audioFx),
-                                LoudnessAudioProcessor(app.audioFx),
-                                EightDAudioProcessor(app.audioFx),
-                            ),
-                        )
-                        .build(),
-                    app.audioOutputs,
+                val processors: Array<AudioProcessor> = arrayOf(
+                    eqProcessor,
+                    mixerProcessor,
+                    StageAudioProcessor(app.audioFx),
+                    SpatialAudioProcessor(app.audioFx),
+                    ReverbAudioProcessor(app.audioFx),
+                    LoudnessAudioProcessor(app.audioFx),
+                    EightDAudioProcessor(app.audioFx),
                 )
+                val defaultAudioSink = DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(true)
+                    .setEnableAudioTrackPlaybackParams(true)
+                    .setAudioProcessors(processors)
+                    .build()
+                val nativeOutputSink = NativeOutputSink(app.audioOutputs, processors)
+                val backendRouter = BackendRouterSink(defaultAudioSink, nativeOutputSink, app.audioOutputs)
+                val precisionSink = PrecisionSink(backendRouter, app.audioOutputs)
                 return PassRouterSink(precisionSink, PassSink(app.audioPass), app.audioPass)
             }
         }

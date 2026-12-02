@@ -162,6 +162,9 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
     val qualities by musikuApp.streams.qualities.collectAsState()
     val notes by musikuApp.streams.notes.collectAsState()
     val playerUi by musikuApp.player.ui.collectAsState()
+    val activeBackend by musikuApp.audioOutputs.activeBackend.collectAsState()
+    val outputDevices by musikuApp.audioOutputs.devices.collectAsState()
+    val passStatus by musikuApp.audioPass.status.collectAsState()
     val resolvedQ = qualities[track.videoId] ?: StreamQuality.NONE
     val detectedQ = if (playerUi.current?.videoId == track.videoId) playerUi.audioQuality else StreamQuality.NONE
     val effectiveQ = when {
@@ -176,6 +179,30 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         StreamQuality.LOSSY -> "YouTube Music (AAC / Opus)"
         StreamQuality.NONE -> "Belum diputar"
     }
+    val audioOutputLabel = when (val ps = passStatus) {
+        is app.musiku.playback.audio.pass.AudioPass.Status.Playing ->
+            "Audio Pass (${ps.mode.name}) · ${ps.device} (${ps.sampleRate / 1000.0} kHz / ${ps.bits}-bit)"
+        else -> {
+            val backendName = when (activeBackend) {
+                app.musiku.constants.AudioOutputBackend.AUDIOTRACK -> "AudioTrack (Default)"
+                app.musiku.constants.AudioOutputBackend.AAUDIO -> "AAudio"
+                app.musiku.constants.AudioOutputBackend.OPENSL_ES -> "OpenSL ES"
+            }
+            val activeDev = outputDevices.firstOrNull { it.isActive }
+            val devLabel = activeDev?.let {
+                it.name.ifBlank {
+                    when (it.kind) {
+                        app.musiku.playback.audio.AudioOutputs.Kind.PHONE -> "Speaker"
+                        app.musiku.playback.audio.AudioOutputs.Kind.WIRED -> "Wired / Jack"
+                        app.musiku.playback.audio.AudioOutputs.Kind.USB -> "USB DAC"
+                        app.musiku.playback.audio.AudioOutputs.Kind.BLUETOOTH -> "Bluetooth"
+                        app.musiku.playback.audio.AudioOutputs.Kind.HDMI -> "HDMI"
+                    }
+                }
+            }
+            if (devLabel != null) "$backendName · $devLabel" else backendName
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = glassDialogColor(),
@@ -189,6 +216,7 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     "Album" to track.album,
                     "Durasi" to track.duration,
                     "Sumber audio" to audioSourceLabel,
+                    "Audio output" to audioOutputLabel,
                     "Detail Lossless" to notes[track.videoId],
                     "ID" to track.videoId,
                 )

@@ -53,6 +53,13 @@ class AudioOutputs(private val context: Context) {
     private val _mixer = MutableStateFlow<Mixer?>(null)
     val mixer: StateFlow<Mixer?> = _mixer.asStateFlow()
 
+    private val _activeBackend = MutableStateFlow(app.musiku.constants.AudioOutputBackend.AUDIOTRACK)
+    val activeBackend: StateFlow<app.musiku.constants.AudioOutputBackend> = _activeBackend.asStateFlow()
+
+    fun reportActiveBackend(backend: app.musiku.constants.AudioOutputBackend) {
+        _activeBackend.value = backend
+    }
+
     // an AudioDeviceInfo id only lives as long as the connection, so the pick isn't saved: unplugged, it's gone
     @Volatile
     private var chosenId: Int? = null
@@ -64,6 +71,9 @@ class AudioOutputs(private val context: Context) {
             field = value
             routeChanged()
         }
+
+    @Volatile
+    var outputBackend: app.musiku.constants.AudioOutputBackend = app.musiku.constants.AudioOutputBackend.AUDIOTRACK
 
     @Volatile
     var passthrough: Boolean = false
