@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_back">返回</string>
+    <string name="lab_equalizer">均衡器</string>
+    <string name="lab_audio_effect">音效</string>
+    <string name="lab_audio_quality">音质</string>
+    <string name="lab_transition">过渡</string>
+    <string name="lab_status_off">关</string>
+    <string name="lab_status_all_off">全部关闭</string>
+    <string name="lab_status_custom">自定义</string>
+    <string name="lab_transition_off">关闭</string>
+    <string name="lab_transition_auto">自动</string>
+    <string name="lab_transition_manual">手动</string>
+    <string name="lab_quality_low">低</string>
+    <string name="lab_quality_medium">中</string>
+    <string name="lab_quality_high">高</string>
+    <string name="lab_quality_auto">自动</string>
+    <string name="lab_fx_on">开</string>
+    <string name="audiopass_hub_title">音频输出 / Pass</string>
+    <string name="eqx_title">均衡器</string>
+</resources>

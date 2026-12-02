@@ -19,13 +19,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
+import app.musiku.R
+import app.musiku.i18n.AppLanguage
+import app.musiku.i18n.AppStrings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,6 +85,10 @@ fun SettingsScreen(
     val artistVideoEnabled by app.library.artistVideoEnabled.collectAsState()
     val canvasStatus by app.canvas.status.collectAsState()
     var license by remember { mutableStateOf(false) }
+    val context = ctx
+    val str = AppStrings.current
+    var currentLang by remember { mutableStateOf(AppLanguage.getSaved(context)) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
 
     val versionName = remember(ctx) {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
@@ -92,7 +102,7 @@ fun SettingsScreen(
         ) {
             item(key = "title") {
                 Text(
-                    "Pengaturan",
+                    str.settingsTitle,
                     color = Tok.Label1,
                     fontSize = 34.sp,
                     lineHeight = 41.sp,
@@ -105,7 +115,7 @@ fun SettingsScreen(
             }
 
             item(key = "playback") {
-                SettingsGroup("Akun") {
+                SettingsGroup(str.accountSection) {
                     SettingsChoiceRow(
                         icon = MIcons.Link,
                         tint = SysGreen,
@@ -115,7 +125,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(22.dp))
-                SettingsGroup("Pemutaran") {
+                SettingsGroup(str.playbackSection) {
                     SettingsToggleRow(
                         icon = MIcons.Repeat,
                         tint = SysOrange,
@@ -172,20 +182,28 @@ fun SettingsScreen(
 
             item(key = "appearance") {
                 Spacer(Modifier.height(28.dp))
-                SettingsGroup("Tampilan") {
+                SettingsGroup(str.appearanceSection) {
                     SettingsChoiceRow(
                         icon = MIcons.Disc,
                         tint = SysPink,
-                        title = "Desain pemutar",
+                        title = str.playerDesign,
                         value = look.label,
                         onClick = onPlayerDesign,
+                    )
+                    SettingsDivider()
+                    SettingsChoiceRow(
+                        icon = MIcons.Lyrics,
+                        tint = SysBlue,
+                        title = str.language,
+                        value = currentLang.nativeName,
+                        onClick = { showLanguagePicker = true },
                     )
                     SettingsDivider()
                     SettingsToggleRow(
                         icon = MIcons.Settings,
                         tint = SysOrange,
-                        title = "Mode perangkat rendah",
-                        subtitle = "Matikan liquid glass & blur agar lebih ringan",
+                        title = str.lowDeviceMode,
+                        subtitle = str.lowDeviceSubtitle,
                         checked = lowDevice,
                         onCheckedChange = { app.library.setLowDevice(it) },
                     )
@@ -193,8 +211,8 @@ fun SettingsScreen(
                     SettingsToggleRow(
                         icon = MIcons.Video,
                         tint = SysIndigo,
-                        title = "Video artis",
-                        subtitle = "Artwork bergerak di header artis. Dilewati di data seluler.",
+                        title = str.artistVideo,
+                        subtitle = str.artistVideoSubtitle,
                         checked = artistVideoEnabled && !lowDevice,
                         onCheckedChange = { app.library.setArtistVideoEnabled(it) },
                         enabled = !lowDevice,
@@ -204,12 +222,12 @@ fun SettingsScreen(
 
             item(key = "history") {
                 Spacer(Modifier.height(28.dp))
-                SettingsGroup("Riwayat") {
+                SettingsGroup(str.historySection) {
                     SettingsToggleRow(
                         icon = MIcons.List,
                         tint = SysTeal,
-                        title = "Simpan riwayat",
-                        subtitle = "Lagu dicatat setelah 30 detik atau setengah durasi",
+                        title = str.saveHistory,
+                        subtitle = str.saveHistorySubtitle,
                         checked = historyEnabled,
                         onCheckedChange = { app.library.setHistoryEnabled(it) },
                     )
@@ -283,7 +301,69 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { license = false }) {
-                    Text("Tutup", color = Tok.Accent, fontWeight = FontWeight.SemiBold)
+                    Text(str.close, color = Tok.Accent, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
+    }
+
+    if (showLanguagePicker) {
+        AlertDialog(
+            onDismissRequest = { showLanguagePicker = false },
+            containerColor = Tok.Surface,
+            shape = RoundedCornerShape(26.dp),
+            title = { Text(str.language, color = Tok.Label1, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        val selected = lang == currentLang
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) Tok.AccentFill else Color.Transparent)
+                                .clickable {
+                                    showLanguagePicker = false
+                                    if (lang != currentLang) {
+                                        currentLang = lang
+                                        AppLanguage.save(context, lang)
+                                        (context as? android.app.Activity)?.recreate()
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    lang.nativeName,
+                                    color = if (selected) Tok.Accent else Tok.Label1,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    lang.englishName,
+                                    color = Tok.Label3,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                            if (selected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.check),
+                                    contentDescription = null,
+                                    tint = Tok.Accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguagePicker = false }) {
+                    Text(str.close, color = Tok.Accent, fontWeight = FontWeight.SemiBold)
                 }
             },
         )

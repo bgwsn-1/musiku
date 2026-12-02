@@ -38,6 +38,10 @@ import java.util.concurrent.TimeUnit
 
 /** Process-wide singletons. The playback service and the UI share the same instances. */
 class MusikuApp : Application() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(app.musiku.i18n.AppLanguage.wrapContext(base))
+    }
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val http: OkHttpClient by lazy {

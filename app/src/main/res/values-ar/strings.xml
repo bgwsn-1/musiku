@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_back">رجوع</string>
+    <string name="lab_equalizer">الموازن</string>
+    <string name="lab_audio_effect">المؤثرات الصوتية</string>
+    <string name="lab_audio_quality">جودة الصوت</string>
+    <string name="lab_transition">الانتقال</string>
+    <string name="lab_status_off">متوقف</string>
+    <string name="lab_status_all_off">الكل متوقف</string>
+    <string name="lab_status_custom">مخصص</string>
+    <string name="lab_transition_off">إيقاف</string>
+    <string name="lab_transition_auto">تلقائي</string>
+    <string name="lab_transition_manual">يدوي</string>
+    <string name="lab_quality_low">منخفضة</string>
+    <string name="lab_quality_medium">متوسطة</string>
+    <string name="lab_quality_high">عالية</string>
+    <string name="lab_quality_auto">تلقائي</string>
+    <string name="lab_fx_on">مفعل</string>
+    <string name="audiopass_hub_title">مخرج الصوت / Pass</string>
+    <string name="eqx_title">الموازن</string>
+</resources>

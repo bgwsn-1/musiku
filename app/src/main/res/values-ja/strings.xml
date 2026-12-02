@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_back">戻る</string>
+    <string name="lab_equalizer">イコライザー</string>
+    <string name="lab_audio_effect">オーディオエフェクト</string>
+    <string name="lab_audio_quality">音質</string>
+    <string name="lab_transition">トランジション</string>
+    <string name="lab_status_off">オフ</string>
+    <string name="lab_status_all_off">すべてオフ</string>
+    <string name="lab_status_custom">カスタム</string>
+    <string name="lab_transition_off">オフ</string>
+    <string name="lab_transition_auto">自動</string>
+    <string name="lab_transition_manual">手動</string>
+    <string name="lab_quality_low">低</string>
+    <string name="lab_quality_medium">中</string>
+    <string name="lab_quality_high">高</string>
+    <string name="lab_quality_auto">自動</string>
+    <string name="lab_fx_on">オン</string>
+    <string name="audiopass_hub_title">オーディオ出力 / Pass</string>
+    <string name="eqx_title">イコライザー</string>
+</resources>

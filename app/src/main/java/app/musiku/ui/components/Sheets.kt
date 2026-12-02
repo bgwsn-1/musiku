@@ -173,11 +173,12 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         detectedQ == StreamQuality.LOSSY || resolvedQ == StreamQuality.LOSSY -> StreamQuality.LOSSY
         else -> StreamQuality.NONE
     }
+    val str = app.musiku.i18n.AppStrings.current
     val audioSourceLabel = when (effectiveQ) {
         StreamQuality.HI_RES_LOSSLESS -> "Apple Music · Hi-Res Lossless (FLAC)"
         StreamQuality.LOSSLESS -> "Apple Music · Lossless (FLAC)"
         StreamQuality.LOSSY -> "YouTube Music (AAC / Opus)"
-        StreamQuality.NONE -> "Belum diputar"
+        StreamQuality.NONE -> str.notPlayedYet
     }
     val audioOutputLabel = when (val ps = passStatus) {
         is app.musiku.playback.audio.pass.AudioPass.Status.Playing ->
@@ -207,17 +208,17 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = glassDialogColor(),
         shape = RoundedCornerShape(26.dp),
-        title = { Text("Info lagu", color = Tok.Label1, fontWeight = FontWeight.Bold) },
+        title = { Text(str.songInfoTitle, color = Tok.Label1, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    "Judul" to track.title,
-                    "Artis" to track.artist,
-                    "Album" to track.album,
-                    "Durasi" to track.duration,
-                    "Sumber audio" to audioSourceLabel,
-                    "Audio output" to audioOutputLabel,
-                    "Detail Lossless" to notes[track.videoId],
+                    str.infoSongTitle to track.title,
+                    str.infoArtist to track.artist,
+                    str.infoAlbum to track.album,
+                    str.infoDuration to track.duration,
+                    str.infoAudioSource to audioSourceLabel,
+                    str.infoAudioOutput to audioOutputLabel,
+                    str.infoLosslessDetail to notes[track.videoId],
                     "ID" to track.videoId,
                 )
                     .filter { !it.second.isNullOrBlank() }
@@ -229,6 +230,6 @@ fun InfoDialog(track: Track, onDismiss: () -> Unit) {
                     }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup", color = Tok.Accent) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(str.close, color = Tok.Accent) } },
     )
 }

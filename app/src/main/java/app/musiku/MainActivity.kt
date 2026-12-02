@@ -1,6 +1,7 @@
 package app.musiku
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AColor
@@ -18,6 +19,10 @@ import app.musiku.ui.AppRoot
 import app.musiku.ui.theme.MusikuTheme
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(app.musiku.i18n.AppLanguage.wrapContext(newBase))
+    }
+
     private val askNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* playback works either way */ }
 

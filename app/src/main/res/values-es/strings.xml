@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_back">Atrás</string>
+    <string name="lab_equalizer">Ecualizador</string>
+    <string name="lab_audio_effect">Efectos de audio</string>
+    <string name="lab_audio_quality">Calidad de audio</string>
+    <string name="lab_transition">Transición</string>
+    <string name="lab_status_off">APAGADO</string>
+    <string name="lab_status_all_off">TODO APAGADO</string>
+    <string name="lab_status_custom">Personalizado</string>
+    <string name="lab_transition_off">Apagado</string>
+    <string name="lab_transition_auto">Automático</string>
+    <string name="lab_transition_manual">Manual</string>
+    <string name="lab_quality_low">Baja</string>
+    <string name="lab_quality_medium">Media</string>
+    <string name="lab_quality_high">Alta</string>
+    <string name="lab_quality_auto">Automática</string>
+    <string name="lab_fx_on">ACTIVO</string>
+    <string name="audiopass_hub_title">Salida de audio / Pass</string>
+    <string name="eqx_title">Ecualizador</string>
+</resources>

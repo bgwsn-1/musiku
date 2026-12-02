@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_back">뒤로</string>
+    <string name="lab_equalizer">이퀄라이저</string>
+    <string name="lab_audio_effect">오디오 효과</string>
+    <string name="lab_audio_quality">오디오 음질</string>
+    <string name="lab_transition">전환</string>
+    <string name="lab_status_off">꺼짐</string>
+    <string name="lab_status_all_off">모두 꺼짐</string>
+    <string name="lab_status_custom">사용자 지정</string>
+    <string name="lab_transition_off">꺼짐</string>
+    <string name="lab_transition_auto">자동</string>
+    <string name="lab_transition_manual">수동</string>
+    <string name="lab_quality_low">낮음</string>
+    <string name="lab_quality_medium">중간</string>
+    <string name="lab_quality_high">높음</string>
+    <string name="lab_quality_auto">자동</string>
+    <string name="lab_fx_on">켜짐</string>
+    <string name="audiopass_hub_title">오디오 출력 / Pass</string>
+    <string name="eqx_title">이퀄라이저</string>
+</resources>
