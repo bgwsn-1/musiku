@@ -12,8 +12,20 @@ val Context.audioLabDataStore: DataStore<Preferences> by preferencesDataStore(na
 enum class AudioQuality { AUTO, HIGH, MEDIUM, LOW, LOSSLESS }
 enum class DownloadQuality { HIGH, MEDIUM, LOW }
 enum class AudioOutputBackend { AUDIOTRACK, AAUDIO, OPENSL_ES }
+enum class OutputSampleRate(val hz: Int?) {
+    AUTO(null),
+    HZ_44100(44_100),
+    HZ_48000(48_000),
+    HZ_96000(96_000),
+    HZ_192000(192_000),
+}
+enum class OutputBitDepth { AUTO, BIT_16, FLOAT_32 }
+enum class DitherMode { TPDF, OFF }
 val DownloadQualityKey = stringPreferencesKey("download_quality")
 val AudioOutputBackendKey = stringPreferencesKey("audio_output_backend")
+val OutputSampleRateKey = stringPreferencesKey("output_sample_rate")
+val OutputBitDepthKey = stringPreferencesKey("output_bit_depth")
+val DitherModeKey = stringPreferencesKey("dither_mode")
 enum class AudioPassMode(val minSdk: Int) {
     SONG_RATE(34),
     BIT_PERFECT(34),

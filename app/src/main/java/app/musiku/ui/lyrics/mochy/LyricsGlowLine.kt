@@ -186,7 +186,7 @@ internal fun lyricsLineInsets(alignment: LyricsAlignment): LyricsLineInsets {
         LyricsAlignment.CENTER -> zoom to zoom
         LyricsAlignment.END -> zoom to anchored
     }
-    return LyricsLineInsets(start, end, top = 16.dp - LyricsTapPadV, padH = LyricsTapPadH, padV = LyricsTapPadV)
+    return LyricsLineInsets(start, end, top = 10.dp - LyricsTapPadV, padH = LyricsTapPadH, padV = LyricsTapPadV)
 }
 
 private const val ActiveUnsungAlpha = 0.58f

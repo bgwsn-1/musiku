@@ -92,8 +92,26 @@ class AudioOutputs(private val context: Context) {
     var outputBackend: app.musiku.constants.AudioOutputBackend = app.musiku.constants.AudioOutputBackend.AUDIOTRACK
         set(value) {
             field = value
-            floatAllowed = value != app.musiku.constants.AudioOutputBackend.OPENSL_ES
+            updateFloatAllowed()
         }
+
+    @Volatile
+    var manualSampleRate: app.musiku.constants.OutputSampleRate = app.musiku.constants.OutputSampleRate.AUTO
+
+    @Volatile
+    var manualBitDepth: app.musiku.constants.OutputBitDepth = app.musiku.constants.OutputBitDepth.AUTO
+        set(value) {
+            field = value
+            updateFloatAllowed()
+        }
+
+    @Volatile
+    var ditherMode: app.musiku.constants.DitherMode = app.musiku.constants.DitherMode.TPDF
+
+    private fun updateFloatAllowed() {
+        floatAllowed = outputBackend != app.musiku.constants.AudioOutputBackend.OPENSL_ES &&
+            manualBitDepth != app.musiku.constants.OutputBitDepth.BIT_16
+    }
 
     @Volatile
     var passthrough: Boolean = false

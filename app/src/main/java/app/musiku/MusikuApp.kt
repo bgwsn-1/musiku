@@ -95,6 +95,9 @@ class MusikuApp : Application() {
                 streams.preferLossless = q != AudioQuality.LOW && q != AudioQuality.MEDIUM
                 streams.preferHiRes = q == AudioQuality.LOSSLESS
                 audioOutputs.outputBackend = prefs[app.musiku.constants.AudioOutputBackendKey].toEnum(app.musiku.constants.AudioOutputBackend.AUDIOTRACK)
+                audioOutputs.manualSampleRate = prefs[app.musiku.constants.OutputSampleRateKey].toEnum(app.musiku.constants.OutputSampleRate.AUTO)
+                audioOutputs.manualBitDepth = prefs[app.musiku.constants.OutputBitDepthKey].toEnum(app.musiku.constants.OutputBitDepth.AUTO)
+                audioOutputs.ditherMode = prefs[app.musiku.constants.DitherModeKey].toEnum(app.musiku.constants.DitherMode.TPDF)
             }
         }
         scope.launch(Dispatchers.IO) {

@@ -54,6 +54,12 @@ import app.musiku.R
 import app.musiku.constants.AudioOutputBackend
 import app.musiku.constants.AudioOutputBackendKey
 import app.musiku.constants.AudioPassFixedVolumeKey
+import app.musiku.constants.DitherMode
+import app.musiku.constants.DitherModeKey
+import app.musiku.constants.OutputBitDepth
+import app.musiku.constants.OutputBitDepthKey
+import app.musiku.constants.OutputSampleRate
+import app.musiku.constants.OutputSampleRateKey
 import app.musiku.constants.UsbDriverKey
 import app.musiku.constants.AudioPassMode
 import app.musiku.constants.AudioPassModeKey
@@ -169,6 +175,44 @@ fun AudioPassScreen(navController: NavController) {
                 selected = backend == AudioOutputBackend.OPENSL_ES,
                 enabled = openslReady,
             ) { onBackend(AudioOutputBackend.OPENSL_ES) }
+        }
+
+        Spacer(Modifier.height(24.dp))
+        LabSheetTitle("Sample Rate, Bit Depth & Dither")
+        val (sampleRatePref, onSampleRatePref) = rememberEnumPreference(OutputSampleRateKey, defaultValue = OutputSampleRate.AUTO)
+        val (bitDepthPref, onBitDepthPref) = rememberEnumPreference(OutputBitDepthKey, defaultValue = OutputBitDepth.AUTO)
+        val (ditherPref, onDitherPref) = rememberEnumPreference(DitherModeKey, defaultValue = DitherMode.TPDF)
+        LabGroup {
+            LabSectionLabel("Sample Rate Output")
+            LabChips(
+                chips = listOf(
+                    LabChip(OutputSampleRate.AUTO.name, "Auto"),
+                    LabChip(OutputSampleRate.HZ_44100.name, "44.1 kHz"),
+                    LabChip(OutputSampleRate.HZ_48000.name, "48 kHz"),
+                    LabChip(OutputSampleRate.HZ_96000.name, "96 kHz"),
+                    LabChip(OutputSampleRate.HZ_192000.name, "192 kHz"),
+                ),
+                selectedKey = sampleRatePref.name,
+                onSelect = { key ->
+                    OutputSampleRate.entries.firstOrNull { it.name == key }?.let(onSampleRatePref)
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            LabSectionLabel("Bit Depth Output")
+            val bitDepthOptions = OutputBitDepth.entries
+            LabSegmented(
+                options = listOf("Auto", "16-bit", "32-bit float"),
+                selectedIndex = bitDepthOptions.indexOf(bitDepthPref).coerceAtLeast(0),
+                onSelect = { idx -> onBitDepthPref(bitDepthOptions[idx]) },
+            )
+            Spacer(Modifier.height(4.dp))
+            LabSectionLabel("Dither (16-bit)")
+            val ditherOptions = DitherMode.entries
+            LabSegmented(
+                options = listOf("TPDF", "Off"),
+                selectedIndex = ditherOptions.indexOf(ditherPref).coerceAtLeast(0),
+                onSelect = { idx -> onDitherPref(ditherOptions[idx]) },
+            )
         }
 
         Spacer(Modifier.height(24.dp))

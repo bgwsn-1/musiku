@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,18 +64,18 @@ internal val LyricsRecenterEasing = CubicBezierEasing(0.5f, 0.45f, 0f, 1f)
 internal val LyricsSmoothRecenterEasing = CubicBezierEasing(0.42f, 0f, 0.16f, 1f)
 internal const val NoInterlude = Int.MIN_VALUE
 private const val IdleRecenterDelayMs = 3_500L
-private const val TopFadeFraction = 0.10f
-private const val BottomFadeStart = 0.62f
+private const val TopFadeFraction = 0.08f
+private const val BottomFadeStart = 0.78f
 
 internal fun recenterEasingFor(style: LyricsMotionStyle) =
     if (style.risesWords) LyricsSmoothRecenterEasing else LyricsRecenterEasing
 
 private class LyricsListPadding : PaddingValues {
-    var heightPx = 0
-    var density = 1f
-    private fun listHeight() = (heightPx / density).dp
+    var heightPx by mutableIntStateOf(0)
+    var density by mutableFloatStateOf(1f)
+    private fun listHeight() = (heightPx / density.coerceAtLeast(0.5f)).dp
     override fun calculateTopPadding() = maxOf(listHeight() * ActiveLineViewportFraction, MinPastLineVisibleHeight)
-    override fun calculateBottomPadding() = listHeight() * 0.55f
+    override fun calculateBottomPadding() = maxOf(listHeight() * 0.65f, 240.dp)
     override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
 }

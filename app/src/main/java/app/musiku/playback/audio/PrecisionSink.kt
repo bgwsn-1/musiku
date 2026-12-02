@@ -31,6 +31,7 @@ class PrecisionSink(
     private var configuredAllowed = false
     private var configuredTarget: Int? = null
     private var configuredCap: Int? = null
+    private var configuredBitDepth = app.musiku.constants.OutputBitDepth.AUTO
     private var handedFormat: Format? = null
 
     /** true while buffers are reworked here instead of going straight down */
@@ -71,8 +72,9 @@ class PrecisionSink(
     private fun applyConfiguration() {
         val format = inputFormat ?: return
         configuredAllowed = outputs.floatAllowed
-        configuredTarget = outputs.fixedOutputRate
+        configuredTarget = outputs.manualSampleRate.hz ?: outputs.fixedOutputRate
         configuredCap = outputs.effectRateCap
+        configuredBitDepth = outputs.manualBitDepth
         val encoding = format.pcmEncoding
         val workable = MimeTypes.AUDIO_RAW == format.sampleMimeType && encoding in Workable && format.channelCount > 0
         val hiRes = workable && Util.isEncodingHighResolutionPcm(encoding)
@@ -82,9 +84,12 @@ class PrecisionSink(
             resampler?.takeIf { r -> r.inRate == format.sampleRate && r.outRate == it && r.channels == format.channelCount }
                 ?: SincResampler.create(format.sampleRate, it, format.channelCount)
         }
-        val reworked = nextResampler != null || hiRes
+        val force16 = workable && configuredBitDepth == app.musiku.constants.OutputBitDepth.BIT_16 && encoding != C.ENCODING_PCM_16BIT
+        val forceFloat = workable && configuredBitDepth == app.musiku.constants.OutputBitDepth.FLOAT_32 && configuredAllowed && encoding != C.ENCODING_PCM_FLOAT
+        val reworked = nextResampler != null || hiRes || force16 || forceFloat
         val nextEncoding = when {
             !reworked -> encoding
+            configuredBitDepth == app.musiku.constants.OutputBitDepth.BIT_16 -> C.ENCODING_PCM_16BIT
             configuredAllowed -> C.ENCODING_PCM_FLOAT
             else -> C.ENCODING_PCM_16BIT
         }
@@ -113,7 +118,10 @@ class PrecisionSink(
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         // an effect or the output changed mid-song: the sink drains the old track and reopens, a moment's gap
         if (pending == null && inputFormat != null &&
-            (configuredAllowed != outputs.floatAllowed || configuredTarget != outputs.fixedOutputRate || configuredCap != outputs.effectRateCap)
+            (configuredAllowed != outputs.floatAllowed ||
+                configuredTarget != (outputs.manualSampleRate.hz ?: outputs.fixedOutputRate) ||
+                configuredCap != outputs.effectRateCap ||
+                configuredBitDepth != outputs.manualBitDepth)
         ) {
             applyConfiguration()
         }
@@ -245,7 +253,8 @@ class PrecisionSink(
             sample < -0.98f -> -0.98f + 0.02f * kotlin.math.tanh((sample + 0.98f) / 0.02f)
             else -> sample
         }
-        val value = (clamped * 32768f + a - b).roundToInt()
+        val useTpdf = outputs.ditherMode == app.musiku.constants.DitherMode.TPDF
+        val value = (if (useTpdf) clamped * 32768f + a - b else clamped * 32768f).roundToInt()
         return value.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
     }
 
