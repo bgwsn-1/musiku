@@ -39,15 +39,20 @@ class UnplottedSource(baseClient: OkHttpClient) {
 
         val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec)
             ?: return ResolveResult.Miss("Tidak ditemukan di Apple Music ($cleanTitle${if (cleanArtist.isNotBlank()) " - $cleanArtist" else ""})")
-        val format = when {
+        var format = when {
             preferHiRes && candidate.hasHiRes -> "hires"
             candidate.hasLossless || candidate.hasHiRes -> "lossless"
             else -> return ResolveResult.Miss("Tidak ada stream lossless untuk id=${candidate.id}")
         }
 
         if (!warmTrack(candidate.id, format)) {
-            Log.w(TAG, "warm failed for ${candidate.id} ($format), falling back")
-            return ResolveResult.Miss("Warm timeout untuk id=${candidate.id} ($format)")
+            if (format == "hires" && candidate.hasLossless && warmTrack(candidate.id, "lossless")) {
+                Log.w(TAG, "warm failed for ${candidate.id} (hires), fell back to lossless")
+                format = "lossless"
+            } else {
+                Log.w(TAG, "warm failed for ${candidate.id} ($format), falling back")
+                return ResolveResult.Miss("Warm timeout untuk id=${candidate.id} ($format)")
+            }
         }
 
         val streamUrl = "$BASE_URL/stream/${candidate.id}?storefront=$STOREFRONT&format=$format"
@@ -166,7 +171,8 @@ class UnplottedSource(baseClient: OkHttpClient) {
             .header("Referer", "$BASE_URL/")
             .build()
 
-        repeat(12) { attempt ->
+        val maxAttempts = if (format == "hires") 24 else 14
+        repeat(maxAttempts) { attempt ->
             val ready = runCatching {
                 client.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) return@use false
@@ -176,7 +182,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
                 }
             }.getOrDefault(false)
             if (ready) return true
-            if (attempt < 11) Thread.sleep(1_500L)
+            if (attempt < maxAttempts - 1) Thread.sleep(1_500L)
         }
         return false
     }
