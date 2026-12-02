@@ -3,7 +3,11 @@ package app.musiku.data
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
+import app.musiku.model.Track
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,6 +22,7 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The UA used both for extracting streams and for downloading them. googlevideo URLs are
@@ -58,13 +63,31 @@ private class NpDownloader(private val client: OkHttpClient) : Downloader() {
  * (`ANDROID_VR`, `IOS`, `ANDROID_MUSIC`) when NewPipe hits bot-checks or signature changes.
  */
 class StreamResolver(private val client: OkHttpClient) {
-    data class ResolvedStream(val url: String, val userAgent: String)
+    enum class StreamQuality { NONE, LOSSY, LOSSLESS, HI_RES_LOSSLESS }
+    data class ResolvedStream(val url: String, val userAgent: String, val quality: StreamQuality = StreamQuality.LOSSY)
     private data class Hit(val stream: ResolvedStream, val exp: Long)
 
     private val cache = LruCache<String, Hit>(256)
+    private val tracks = ConcurrentHashMap<String, Track>()
+    private val unplotted = UnplottedSource(client)
+    private val _qualities = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
+    val qualities: StateFlow<Map<String, StreamQuality>> = _qualities.asStateFlow()
+
+    @Volatile
+    var preferLossless: Boolean = true
 
     init {
         NewPipe.init(NpDownloader(client), Localization("id", "ID"))
+    }
+
+    fun registerTrack(track: Track) {
+        if (track.videoId.isNotBlank() && track.title.isNotBlank()) {
+            tracks[track.videoId] = track
+        }
+    }
+
+    fun registerTracks(list: Collection<Track>) {
+        list.forEach(::registerTrack)
     }
 
     fun invalidate(videoId: String) {
@@ -74,17 +97,35 @@ class StreamResolver(private val client: OkHttpClient) {
     /** Blocking on purpose: called from ExoPlayer's loader thread via ResolvingDataSource. */
     fun resolveStreamBlocking(videoId: String): ResolvedStream {
         cache.get(videoId)?.let {
-            if (it.exp > System.currentTimeMillis()) return it.stream
+            if (it.exp > System.currentTimeMillis()) {
+                _qualities.value = _qualities.value + (videoId to it.stream.quality)
+                return it.stream
+            }
             cache.remove(videoId)
         }
 
-        val resolved = runCatching { resolveWithNewPipe(videoId) }
-            .onFailure { Log.w(TAG, "NewPipe failed for $videoId: ${it.message}") }
-            .getOrNull()
+        val lossless = if (preferLossless) {
+            tracks[videoId]?.let { track ->
+                runCatching { unplotted.resolveFlacBlocking(track, preferHiRes = true) }
+                    .onFailure { Log.w(TAG, "Unplotted failed for $videoId: ${it.message}") }
+                    .getOrNull()
+                    ?.let { match ->
+                        val q = if (match.format == "hires") StreamQuality.HI_RES_LOSSLESS else StreamQuality.LOSSLESS
+                        ResolvedStream(match.streamUrl, USER_AGENT, q)
+                    }
+            }
+        } else null
+
+        val resolved = lossless
+            ?: runCatching { resolveWithNewPipe(videoId) }
+                .onFailure { Log.w(TAG, "NewPipe failed for $videoId: ${it.message}") }
+                .getOrNull()
             ?: resolveWithInnerTubeFallbacks(videoId)
             ?: error("no audio stream for $videoId")
 
-        val expMs = parseExpiryMs(resolved.url) ?: (System.currentTimeMillis() + DEFAULT_TTL_MS)
+        _qualities.value = _qualities.value + (videoId to resolved.quality)
+        val ttl = if (lossless != null) 45 * 60_000L else DEFAULT_TTL_MS
+        val expMs = parseExpiryMs(resolved.url) ?: (System.currentTimeMillis() + ttl)
         cache.put(videoId, Hit(resolved, expMs))
         return resolved
     }

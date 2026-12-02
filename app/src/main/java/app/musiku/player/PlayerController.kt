@@ -65,6 +65,7 @@ class PlayerController(
     val library: Library,
     private val yt: YtMusic,
     private val onTrackError: (String) -> Unit = {},
+    private val onTracksQueued: (List<Track>) -> Unit = {},
 ) {
     private val _ui = MutableStateFlow(PlayerUi())
     val ui: StateFlow<PlayerUi> = _ui
@@ -161,6 +162,7 @@ class PlayerController(
     private fun rebuildQueue() {
         val c = controller ?: return
         queueCache = List(c.mediaItemCount) { c.getMediaItemAt(it).toTrack() }
+        onTracksQueued(queueCache)
         autoplayFrom = autoplayFrom?.takeIf { it < queueCache.size }
     }
 
@@ -260,6 +262,7 @@ class PlayerController(
 
     fun playTracks(tracks: List<Track>, start: Int = 0) {
         if (tracks.isEmpty()) return
+        onTracksQueued(tracks)
         autoplayFrom = null
         errorStreak = 0
         withController { c ->
@@ -276,6 +279,7 @@ class PlayerController(
     }
 
     fun enqueue(t: Track, next: Boolean) {
+        onTracksQueued(listOf(t))
         withController { c ->
             if (c.mediaItemCount == 0) {
                 playTracks(listOf(t)); return@withController
@@ -365,6 +369,7 @@ class PlayerController(
                 val have = queueCache.map { it.videoId }.toSet()
                 val add = related.filter { it.videoId !in have }.take(20)
                 if (add.isNotEmpty()) {
+                    onTracksQueued(add)
                     if (autoplayFrom == null) autoplayFrom = live.mediaItemCount
                     live.addMediaItems(add.map { it.toMediaItem() })
                 }

@@ -2,6 +2,9 @@ package app.musiku.ui.nowplaying
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
+import androidx.compose.runtime.collectAsState
+import app.musiku.data.StreamResolver.StreamQuality
+import app.musiku.ui.LocalApp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
@@ -568,6 +571,10 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
 
         // Clear of the capsule, with the row's own 18dp line box centred under it.
         Spacer(Modifier.height(6.dp))
+        val musikuApp = LocalApp.current
+        val qualities by musikuApp.streams.qualities.collectAsState()
+        val quality = qualities[state.track.videoId] ?: StreamQuality.NONE
+        var showQualityInfo by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), // Align with internal slider padding
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -580,6 +587,13 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
                 modifier = Modifier.plusChrome(),
                 animate = active,
             )
+            if (quality == StreamQuality.LOSSLESS || quality == StreamQuality.HI_RES_LOSSLESS) {
+                LosslessBadge(
+                    hiRes = quality == StreamQuality.HI_RES_LOSSLESS,
+                    onClick = { showQualityInfo = true },
+                    modifier = Modifier.plusChrome(),
+                )
+            }
             RollingTime(
                 seconds = if (duration > 0f) (duration - state.positionSec).roundToLong().coerceAtLeast(0) else 0,
                 prefix = "-",
@@ -588,6 +602,91 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
                 animate = active,
             )
         }
+        if (showQualityInfo) {
+            val isHiRes = quality == StreamQuality.HI_RES_LOSSLESS
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showQualityInfo = false },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { showQualityInfo = false }) {
+                        Text("Tutup", color = Color.White)
+                    }
+                },
+                containerColor = Color(0xFF1C1C1E),
+                titleContentColor = Color.White,
+                textContentColor = Color.White.copy(alpha = 0.78f),
+                title = { Text(if (isHiRes) "Hi-Res Lossless" else "Lossless", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        if (isHiRes) "Audio FLAC Hi-Res Lossless (hingga 24-bit/192 kHz) langsung dari Unplotted."
+                        else "Audio FLAC Lossless (16-bit/44.1 kHz – 24-bit/48 kHz) langsung dari Unplotted.",
+                        fontSize = 14.sp,
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** Apple Music-style centered Lossless / Hi-Res Lossless pill badge between the timestamps. */
+@Composable
+private fun LosslessBadge(
+    hiRes: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = if (hiRes) "Hi-Res Lossless" else "Lossless"
+    val tint = Color.White.copy(alpha = 0.76f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(13.dp)) {
+            val stroke = 1.35.dp.toPx()
+            val w = size.width
+            val h = size.height
+            val cx = w * 0.5f
+            val cy = h * 0.5f
+            // Concentric lossless sound-wave arcs (left & right symmetry)
+            for (i in 0..2) {
+                val r = w * (0.18f + i * 0.15f)
+                drawArc(
+                    color = tint,
+                    startAngle = -52f,
+                    sweepAngle = 104f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(cx - r, cy - r),
+                    size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = stroke,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    ),
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = 128f,
+                    sweepAngle = 104f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(cx - r, cy - r),
+                    size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = stroke,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    ),
+                )
+            }
+        }
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
     }
 }
 

@@ -35,8 +35,8 @@ android {
         // NewPipeExtractor uses java.time, which is why desugaring is on below.
         minSdk = 24
         targetSdk = 34
-        versionCode = 45
-        versionName = "0.45"
+        versionCode = 47
+        versionName = "0.47"
     }
 
     signingConfigs {

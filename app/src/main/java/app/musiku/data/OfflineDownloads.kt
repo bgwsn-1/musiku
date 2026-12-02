@@ -79,7 +79,7 @@ class OfflineDownloads(
         .setUserAgent(USER_AGENT)
         .setAllowCrossProtocolRedirects(true)
         .setConnectTimeoutMs(15_000)
-        .setReadTimeoutMs(20_000)
+        .setReadTimeoutMs(30_000)
 
     private val resolvingFactory: DataSource.Factory =
         ResolvingDataSource.Factory(DefaultDataSource.Factory(ctx, httpFactory)) { spec: DataSpec ->
@@ -210,6 +210,7 @@ class OfflineDownloads(
 
     fun download(track: Track) {
         if (track.videoId.isBlank()) return
+        streams.registerTrack(track)
         library.saveDownloadedTrack(track)
         sendAdd(track)
     }
@@ -217,6 +218,7 @@ class OfflineDownloads(
     fun downloadAll(tracks: List<Track>) {
         val valid = tracks.filter { it.videoId.isNotBlank() }
         if (valid.isEmpty()) return
+        streams.registerTracks(valid)
         library.saveDownloadedTracks(valid)
         valid.forEach { sendAdd(it) }
     }

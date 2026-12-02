@@ -2,6 +2,10 @@ package app.musiku
 
 import android.app.Application
 import android.content.Intent
+import app.musiku.constants.AudioQuality
+import app.musiku.constants.AudioQualityKey
+import app.musiku.constants.audioLabDataStore
+import app.musiku.constants.toEnum
 import app.musiku.data.AppleMotionVideo
 import app.musiku.data.ArtistArtworkVideo
 import app.musiku.data.Canvas
@@ -57,7 +61,14 @@ class MusikuApp : Application() {
     val audioPass: AudioPass by lazy { AudioPass(this, audioOutputs) }
     val downloads: OfflineDownloads by lazy { OfflineDownloads(this, scope, streams, library) }
     val player: PlayerController by lazy {
-        PlayerController(this, scope, library, yt, onTrackError = { streams.invalidate(it) })
+        PlayerController(
+            this,
+            scope,
+            library,
+            yt,
+            onTrackError = { streams.invalidate(it) },
+            onTracksQueued = { streams.registerTracks(it) },
+        )
     }
     val spotifyAuth: SpotifyAuth by lazy { SpotifyAuth(this, scope, http) }
     val spotify: Spotify by lazy { Spotify(http, spotifyAuth) }
@@ -74,6 +85,12 @@ class MusikuApp : Application() {
         UpdateWorker.schedule(this)
         // Touch audioLabStore so saved EQ/FX/Mixer settings are applied at startup.
         audioLabStore
+        scope.launch {
+            audioLabDataStore.data.collect { prefs ->
+                val q = prefs[AudioQualityKey].toEnum(AudioQuality.AUTO)
+                streams.preferLossless = q != AudioQuality.LOW && q != AudioQuality.MEDIUM
+            }
+        }
         scope.launch(Dispatchers.IO) {
             if (StageNative.loaded) {
                 runCatching {
