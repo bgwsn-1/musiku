@@ -52,7 +52,7 @@ class PrecisionSink(
     // 16-bit lossless and lossy sources stay 16-bit from the decoder so vendor decoders (like samsung's) don't distort on float
     override fun getFormatSupport(format: Format): Int {
         if (format.pcmEncoding == C.ENCODING_PCM_FLOAT && MimeTypes.AUDIO_RAW == format.sampleMimeType &&
-            (!outputs.floatAllowed || format.channelCount > 2 || !AudioDecoderPolicy.shouldRequestFloat(sourceFormat))
+            (!outputs.floatAllowed || format.channelCount > 2 || (sourceFormat != null && !AudioDecoderPolicy.shouldRequestFloat(sourceFormat)))
         ) {
             return AudioSink.SINK_FORMAT_SUPPORTED_WITH_TRANSCODING
         }

@@ -90,6 +90,10 @@ class AudioOutputs(private val context: Context) {
 
     @Volatile
     var outputBackend: app.musiku.constants.AudioOutputBackend = app.musiku.constants.AudioOutputBackend.AUDIOTRACK
+        set(value) {
+            field = value
+            floatAllowed = value != app.musiku.constants.AudioOutputBackend.OPENSL_ES
+        }
 
     @Volatile
     var passthrough: Boolean = false
@@ -102,7 +106,7 @@ class AudioOutputs(private val context: Context) {
 
     // the service works this out from every effect and transition; the sink reads it on the playback thread
     @Volatile
-    var floatAllowed: Boolean = false
+    var floatAllowed: Boolean = true
 
     /** the hi-fi resampler switch: songs are brought to the output's own rate here instead of in android's mixer */
     @Volatile
