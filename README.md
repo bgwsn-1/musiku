@@ -40,6 +40,7 @@ An Apple Music-inspired Android music player with **Lossless & Hi-Res FLAC** str
 Musiku is built with deep appreciation for the projects, developers, and open-source communities whose work inspired or powered parts of this app:
 
 - **Mochy (Mochy Music)** — Core **Audio Lab** DSP architecture, native C++ audio engines (3D Stage, Mixer/Liveprog, Audio FX, Audio Pass / Direct USB & Exclusive AAudio), and synced word-by-word lyrics animation concepts.
+- **Convx** — iOS/Apple Music-style inset-grouped settings layout metrics, typography, and component patterns.
 - **Musicfy** — Core player foundation, streaming/library architecture, and UI/UX inspiration.
 - **Bitchord** — Design, audio feature inspiration, and reference.
 
