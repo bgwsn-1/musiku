@@ -48,7 +48,7 @@ import app.musiku.ui.screens.audiolab.LabCard
 import app.musiku.ui.screens.audiolab.LabColors
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabTitle
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.MixerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -90,18 +90,18 @@ fun LiveprogEditorScreen(
                 value = name,
                 onValueChange = { name = it.take(40) },
                 singleLine = true,
-                textStyle = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = LabColors.Primary),
+                textStyle = TextStyle(fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = LabColors.Primary),
                 cursorBrush = SolidColor(LabColors.Primary),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 decorationBox = { field ->
-                    if (name.isEmpty()) Text(stringResource(R.string.liveprog_name_hint), fontFamily = InterFontFamily, fontSize = 18.sp, color = LabColors.Faint)
+                    if (name.isEmpty()) Text(stringResource(R.string.liveprog_name_hint), fontFamily = SfPro, fontSize = 18.sp, color = LabColors.Faint)
                     field()
                 },
             )
             Text(
                 if (parsed.knobs.isEmpty()) stringResource(R.string.liveprog_no_knobs)
                 else pluralStringResource(R.plurals.liveprog_knobs_found, parsed.knobs.size, parsed.knobs.size),
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontSize = 12.sp,
                 color = LabColors.Secondary,
                 modifier = Modifier.padding(horizontal = 6.dp),
@@ -115,7 +115,7 @@ fun LiveprogEditorScreen(
             verdict?.let { result ->
                 Text(
                     text = if (result.isEmpty()) stringResource(R.string.liveprog_builds) else stringResource(R.string.mixer_problem_compile, result.removePrefix("compile:")),
-                    fontFamily = InterFontFamily,
+                    fontFamily = SfPro,
                     fontSize = 13.sp,
                     color = if (result.isEmpty()) Color(0xFF8FD98B) else Color(0xFFF28B8B),
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
@@ -132,13 +132,13 @@ fun LiveprogEditorScreen(
                 }
             }
             if (dirty) {
-                Text(stringResource(R.string.liveprog_unsaved), fontFamily = InterFontFamily, fontSize = 12.sp, color = LabColors.Secondary, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(stringResource(R.string.liveprog_unsaved), fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Secondary, modifier = Modifier.padding(horizontal = 6.dp))
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.liveprog_help), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 17.sp, color = LabColors.Secondary, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(stringResource(R.string.liveprog_help), fontFamily = SfPro, fontSize = 12.sp, lineHeight = 17.sp, color = LabColors.Secondary, modifier = Modifier.padding(horizontal = 12.dp))
         Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.liveprog_credit), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 17.sp, color = LabColors.Faint, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(stringResource(R.string.liveprog_credit), fontFamily = SfPro, fontSize = 12.sp, lineHeight = 17.sp, color = LabColors.Faint, modifier = Modifier.padding(horizontal = 12.dp))
     }
 }
 

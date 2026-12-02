@@ -49,7 +49,7 @@ import app.musiku.ui.screens.audiolab.LabSlider
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabTitle
 import app.musiku.ui.screens.audiolab.LabToggleRow
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.MixerViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -110,7 +110,7 @@ fun BusScreen(
             }
         }
         if (slotIds.isEmpty()) {
-            LabCard { Text(stringResource(R.string.mixer_no_effects), fontFamily = InterFontFamily, fontSize = 14.sp, color = LabColors.Secondary, modifier = Modifier.padding(6.dp)) }
+            LabCard { Text(stringResource(R.string.mixer_no_effects), fontFamily = SfPro, fontSize = 14.sp, color = LabColors.Secondary, modifier = Modifier.padding(6.dp)) }
         }
         slotIds.forEachIndexed { index, uid ->
             key(uid) {
@@ -150,7 +150,7 @@ private fun BusSettingsCard(store: MixerStore, state: State<MixerState>, bus: Mi
             contentDescription = stringResource(R.string.mixer_bus_focus),
         )
         if (bus.focus.surroundOnly) {
-            Text(stringResource(R.string.mixer_focus_surround_note), fontFamily = InterFontFamily, fontSize = 12.sp, color = LabColors.Secondary, modifier = Modifier.padding(6.dp))
+            Text(stringResource(R.string.mixer_focus_surround_note), fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Secondary, modifier = Modifier.padding(6.dp))
         }
         Spacer(Modifier.height(12.dp))
         LabSectionLabel(stringResource(R.string.mixer_routing), Modifier.padding(horizontal = 6.dp))

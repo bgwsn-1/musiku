@@ -29,7 +29,7 @@ import app.musiku.ui.screens.audiolab.EffectCard
 import app.musiku.ui.screens.audiolab.LabColors
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabToggleRow
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.MixerViewModel
 
 @Composable
@@ -74,7 +74,7 @@ internal fun MixerCard(onOpen: () -> Unit, viewModel: MixerViewModel = app.musik
             Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     pluralStringResource(R.plurals.mixer_effect_count, effects, effects),
-                    fontFamily = InterFontFamily,
+                    fontFamily = SfPro,
                     fontSize = 13.sp,
                     color = LabColors.Secondary,
                 )

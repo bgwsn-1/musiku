@@ -30,7 +30,7 @@ import app.musiku.R
 import app.musiku.eq.ReverbPresets
 import app.musiku.eq.ReverbSettings
 import app.musiku.eq.audio.AudioTap
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlin.math.exp
 import kotlin.math.log10
@@ -91,7 +91,7 @@ private fun reverbPresetName(preset: ReverbPresets.Preset): String = when (prese
 private fun FineTuneLabel() {
     Text(
         stringResource(R.string.fx_fine_tune),
-        fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp,
+        fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp,
         color = LabColors.Secondary, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
     )
 }

@@ -43,7 +43,7 @@ import app.musiku.ui.screens.audiolab.LabSlider
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabTitle
 import app.musiku.ui.screens.audiolab.pct
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlin.math.roundToInt
 
@@ -157,8 +157,8 @@ private fun OutputCard(viewModel: AudioLabViewModel, stage: State<StageSettings>
 
     LabCard(padding = 14.dp) {
         Column(Modifier.padding(horizontal = 6.dp)) {
-            Text(stringResource(R.string.stage_output), fontFamily = InterFontFamily, fontSize = 12.sp, color = LabColors.Secondary)
-            Text(outputName(output), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = LabColors.Primary)
+            Text(stringResource(R.string.stage_output), fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Secondary)
+            Text(outputName(output), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = LabColors.Primary)
         }
         Spacer(Modifier.height(10.dp))
         LabSegmented(
@@ -206,7 +206,7 @@ private fun outputName(output: StageOutput): String = output.name.ifBlank {
 private fun Footnote(text: String) {
     Text(
         text,
-        fontFamily = InterFontFamily,
+        fontFamily = SfPro,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         color = LabColors.Secondary,

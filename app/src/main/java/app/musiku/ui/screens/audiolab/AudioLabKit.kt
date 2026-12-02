@@ -92,27 +92,30 @@ import app.musiku.ui.component.DefaultPlayerSeekBarSlider
 import app.musiku.ui.component.LocalNavAnimatedContentScope
 import app.musiku.ui.component.damageBoundary
 import app.musiku.ui.component.reveal
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.Tok
+import app.musiku.ui.theme.glassEdgeBrush
 import kotlinx.coroutines.flow.first
 import app.musiku.ui.component.RemoteFocus
 
 object LabColors {
-    val Card = Color(0xFF1C1C1E)
-    val Stage = Color(0xFF0E0E10)
-    val StageLine = Color(0xFF2E2E32)
-    val Row = Color(0xFF26262A)
-    val RowSelected = Color(0xFF34343A)
-    val Chip = Color(0xFF232327)
-    val Primary = Color.White
-    val Secondary = Color(0xFF9A9AA0)
-    val Faint = Color(0xFF5C5C63)
-    val Ink = Color(0xFF8A8A92)
+    val Card = Color(0xFF1C1C21)
+    val Stage = Color(0xFF121216)
+    val StageLine = Color(0x1FFFFFFF)
+    val Row = Color(0x14FFFFFF)
+    val RowSelected = Color(0x24FFFFFF)
+    val Chip = Color(0x14FFFFFF)
+    val Primary = Color(0xFFF5F5F7)
+    val Secondary = Color(0xFF9A9AA3)
+    val Faint = Color(0xFF63636B)
+    val Ink = Color(0xFFC0C0C7)
 
-    /** the equalizer's node colours, soft enough to sit on mochy's greys and apart enough to tell */
+    /** Equalizer node palette tuned for Apple Music dark surfaces. */
     val Nodes = listOf(
-        Color(0xFFF28BA8), Color(0xFFF2A46B), Color(0xFFF2D46B), Color(0xFF8FD98B),
-        Color(0xFF6BD9C4), Color(0xFF6BBAF2), Color(0xFF8C9EF2), Color(0xFFB98CF2),
-        Color(0xFFE08CF2), Color(0xFFF26B6B),
+        Color(0xFFFF4D63), Color(0xFFFF9F0A), Color(0xFFFFD60A), Color(0xFF30D158),
+        Color(0xFF40C8E0), Color(0xFF0A84FF), Color(0xFF5E5CE6), Color(0xFFBF5AF2),
+        Color(0xFFFF375F), Color(0xFFFF453A),
     )
 
     fun node(index: Int) = Nodes[index.mod(Nodes.size)]
@@ -128,7 +131,8 @@ fun LabCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(26.dp))
-            .background(LabColors.Card)
+            .background(Tok.Surface)
+            .border(0.5.dp, glassEdgeBrush(), RoundedCornerShape(26.dp))
             .padding(padding),
         content = content,
     )
@@ -147,7 +151,7 @@ fun LabStage(
             .height(height)
             .clip(RoundedCornerShape(18.dp))
             .background(LabColors.Stage)
-            .border(1.dp, LabColors.StageLine, RoundedCornerShape(18.dp))
+            .border(0.5.dp, Tok.Hairline, RoundedCornerShape(18.dp))
             .damageBoundary(),
     ) {
         content()
@@ -225,7 +229,7 @@ fun LabToggleRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = if (enabled) LabColors.Primary else LabColors.Faint,
@@ -233,7 +237,7 @@ fun LabToggleRow(
             if (subtitle != null && !hideDescriptions) {
                 Text(
                     text = subtitle,
-                    fontFamily = InterFontFamily,
+                    fontFamily = SfPro,
                     fontSize = 12.sp,
                     lineHeight = 15.sp,
                     color = if (enabled) LabColors.Secondary else LabColors.Faint,
@@ -261,18 +265,18 @@ fun LabSlider(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
+                fontFamily = SfPro,
+                fontWeight = FontWeight.Medium,
                 fontSize = 13.sp,
-                color = if (enabled) LabColors.Primary else LabColors.Faint,
+                color = if (enabled) Tok.Label1 else Tok.Label3,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = valueText,
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
-                color = if (enabled) LabColors.Primary else LabColors.Faint,
+                color = if (enabled) Tok.Accent else Tok.Label3,
             )
         }
         DefaultPlayerSeekBarSlider(
@@ -285,14 +289,15 @@ fun LabSlider(
     }
 }
 
-/** the inner darker panel the sliders sit in */
+/** the inner panel the sliders sit in */
 @Composable
 fun LabPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(LabColors.Row)
+            .background(Tok.Fill1)
+            .border(0.5.dp, Tok.Hairline, RoundedCornerShape(18.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
@@ -316,7 +321,7 @@ fun LabSectionLabel(text: String, modifier: Modifier = Modifier, actions: @Compo
     Row(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text.uppercase(),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             letterSpacing = 1.4.sp,
@@ -347,7 +352,7 @@ fun LabTextAction(text: String, iconRes: Int? = null, enabled: Boolean = true, b
             )
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+        Text(text, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
             color = if (enabled) Color.White else LabColors.Faint)
     }
 }
@@ -381,27 +386,32 @@ fun LabChips(
 
 @Composable
 private fun LabChipPill(chip: LabChip, selected: Boolean, onSelect: (String) -> Unit, onLongPress: ((String) -> Unit)?) {
-    val bg by animateColorAsState(if (selected) Color.White else LabColors.Chip, tween(180), label = "chipBg")
-    val fg by animateColorAsState(if (selected) Color.Black else Color.White, tween(180), label = "chipFg")
+    val bg by animateColorAsState(if (selected) Tok.AccentFill else Tok.Fill1, tween(180), label = "chipBg")
+    val fg by animateColorAsState(if (selected) Tok.Accent else Tok.Label1, tween(180), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(19.dp))
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(bg)
+            .border(
+                width = 0.5.dp,
+                color = if (selected) Tok.Accent.copy(alpha = 0.5f) else Tok.Hairline,
+                shape = RoundedCornerShape(18.dp),
+            )
             .then(
                 if (onLongPress != null) Modifier.combinedClickableCompat(
                     interaction, onClick = { onSelect(chip.key) }, onLongClick = { onLongPress(chip.key) },
                 ) else Modifier.clickable(interaction, null) { onSelect(chip.key) }
             )
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (chip.dot != null) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(chip.dot))
             Spacer(Modifier.width(8.dp))
         }
-        Text(chip.label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg, maxLines = 1)
+        Text(chip.label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = fg, maxLines = 1)
     }
 }
 
@@ -414,23 +424,23 @@ private fun Modifier.combinedClickableCompat(
     Modifier.combinedClickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick, onLongClick = onLongClick)
 )
 
-/** a track with a white pill that slides to the picked option */
+/** iOS / Apple Music segmented pill control */
 @Composable
 fun LabSegmented(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 48.dp,
+    height: Dp = 42.dp,
 ) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(height / 2))
-            .background(LabColors.Card)
-            .border(1.dp, LabColors.StageLine, RoundedCornerShape(height / 2))
-            .padding(4.dp),
+            .background(Tok.Surface)
+            .border(0.5.dp, Tok.Hairline, RoundedCornerShape(height / 2))
+            .padding(3.dp),
     ) {
         val segment = maxWidth / options.size
         val offset by animateDpAsState(segment * selectedIndex, spring(dampingRatio = 0.82f, stiffness = 520f), label = "segment")
@@ -440,11 +450,12 @@ fun LabSegmented(
                 .width(segment)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(height / 2))
-                .background(Color.White)
+                .background(Tok.AccentFill)
+                .border(0.5.dp, Tok.Accent.copy(alpha = 0.45f), RoundedCornerShape(height / 2))
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, label ->
-                val color by animateColorAsState(if (index == selectedIndex) Color.Black else Color.White, tween(160), label = "segText")
+                val color by animateColorAsState(if (index == selectedIndex) Tok.Accent else Tok.Label2, tween(160), label = "segText")
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -453,7 +464,7 @@ fun LabSegmented(
                         .clickable(remember { MutableInteractionSource() }, null) { onSelect(index) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = color,
+                    Text(label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = color,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -461,14 +472,17 @@ fun LabSegmented(
     }
 }
 
-/** the 32dp light circle with a dark glyph that mochy's settings rows lead with */
+/** Apple Music-style tinted glyph badge */
 @Composable
 fun LabGlyph(iconRes: Int, modifier: Modifier = Modifier, size: Dp = 32.dp) {
     Box(
-        modifier = modifier.size(size).clip(CircleShape).background(Color(0xFFE5E5EA)),
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(9.dp))
+            .background(Tok.AccentFill),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(iconRes), null, tint = Color.Black, modifier = Modifier.size(size * 0.55f))
+        Icon(painterResource(iconRes), null, tint = Tok.Accent, modifier = Modifier.size(size * 0.56f))
     }
 }
 
@@ -610,7 +624,7 @@ fun LabSelect(
         ) {
             Text(
                 text = options.getOrNull(selectedIndex).orEmpty(),
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = if (selectedIndex == mutedIndex) LabColors.Secondary else LabColors.Primary,
@@ -669,7 +683,7 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Medium,
             fontSize = 15.sp,
             color = if (picked) LabColors.Primary else LabColors.Secondary,

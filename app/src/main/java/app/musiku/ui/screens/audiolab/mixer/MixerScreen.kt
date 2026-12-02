@@ -42,7 +42,7 @@ import app.musiku.ui.screens.audiolab.LabStage
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabTitle
 import app.musiku.ui.screens.audiolab.LabToggleRow
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.MixerViewModel
 
 @Composable
@@ -84,7 +84,7 @@ fun MixerScreen(
         if (!state.enabled) {
             Text(
                 stringResource(R.string.mixer_off_note),
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontSize = 13.sp,
                 color = LabColors.Secondary,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -100,7 +100,7 @@ fun MixerScreen(
         Spacer(Modifier.height(14.dp))
         Text(
             stringResource(R.string.mixer_routing_note),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             color = LabColors.Faint,
@@ -177,7 +177,7 @@ private fun LoudnessCard(meters: MixerMeterState) {
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.mixer_loudness_note),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             color = LabColors.Secondary,
@@ -189,11 +189,11 @@ private fun LoudnessCard(meters: MixerMeterState) {
 @Composable
 private fun Reading(name: String, value: String, unit: String) {
     Column {
-        Text(name, fontFamily = InterFontFamily, fontSize = 11.sp, color = LabColors.Secondary)
+        Text(name, fontFamily = SfPro, fontSize = 11.sp, color = LabColors.Secondary)
         Row {
-            Text(value, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = LabColors.Primary)
+            Text(value, fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = LabColors.Primary)
             Spacer(Modifier.padding(start = 4.dp))
-            Text(unit, fontFamily = InterFontFamily, fontSize = 11.sp, color = LabColors.Secondary, modifier = Modifier.padding(top = 7.dp))
+            Text(unit, fontFamily = SfPro, fontSize = 11.sp, color = LabColors.Secondary, modifier = Modifier.padding(top = 7.dp))
         }
     }
 }

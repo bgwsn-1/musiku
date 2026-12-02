@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import app.musiku.eq.mixer.FxKnob
 import app.musiku.eq.mixer.KnobScale
 import app.musiku.ui.screens.audiolab.LabColors
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -76,7 +76,7 @@ fun FxKnobControl(
     ) {
         Text(
             text = label,
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp,
             color = LabColors.Secondary,
@@ -133,7 +133,7 @@ fun FxKnobControl(
         Spacer(Modifier.height(6.dp))
         Text(
             text = formatKnob(knob, shown),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             color = LabColors.Primary,

@@ -60,7 +60,7 @@ import app.musiku.eq.mixer.MixerNative
 import app.musiku.eq.mixer.MixerState
 import app.musiku.eq.mixer.MixerStore
 import app.musiku.ui.screens.audiolab.LabColors
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
@@ -132,13 +132,13 @@ private fun BusStrip(bus: MixBus, meters: MixerMeterState, store: MixerStore, on
                 .clickable(onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (bus.isMaster) "M" else "${bus.id + 1}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LabColors.Primary)
+            Text(if (bus.isMaster) "M" else "${bus.id + 1}", fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LabColors.Primary)
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = LabColors.Primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp).clickable(onClick = onOpen))
+        Text(label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = LabColors.Primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp).clickable(onClick = onOpen))
         Text(
             pluralStringResource(R.plurals.mixer_effect_count, bus.slots.size, bus.slots.size),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontSize = 11.sp,
             color = accent,
             maxLines = 1,
@@ -151,7 +151,7 @@ private fun BusStrip(bus: MixBus, meters: MixerMeterState, store: MixerStore, on
             StereoMeter(meters, meterIndex, Modifier.width(14.dp).height(FaderHeight))
         }
         Spacer(Modifier.height(8.dp))
-        Text(dbText(bus.gainDb), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
+        Text(dbText(bus.gainDb), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
         Spacer(Modifier.height(8.dp))
         PanDial(bus.pan, accent, stringResource(R.string.mixer_pan_label, label)) { store.setPan(bus.id, it) }
         Spacer(Modifier.height(8.dp))
@@ -301,7 +301,7 @@ private fun RoundToggle(text: String, description: String, on: Boolean, color: C
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (on) Color.Black else LabColors.Secondary)
+        Text(text, fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (on) Color.Black else LabColors.Secondary)
     }
 }
 
@@ -316,7 +316,7 @@ private fun SongPill(on: Boolean, accent: Color, onClick: () -> Unit) {
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.mixer_takes_song), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = if (on) accent else LabColors.Faint)
+        Text(stringResource(R.string.mixer_takes_song), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = if (on) accent else LabColors.Faint)
     }
 }
 
@@ -325,8 +325,8 @@ private fun MasterLoudness(meters: MixerMeterState) {
     // a few times a second is plenty for a number
     val shortTerm by remember { androidx.compose.runtime.derivedStateOf { (meters.tick.longValue / 8).let { meters.loudness[1] } } }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(lufsText(shortTerm), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LabColors.Primary)
-        Text("LUFS", fontFamily = InterFontFamily, fontSize = 10.sp, color = LabColors.Secondary)
+        Text(lufsText(shortTerm), fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LabColors.Primary)
+        Text("LUFS", fontFamily = SfPro, fontSize = 10.sp, color = LabColors.Secondary)
     }
 }
 
@@ -344,7 +344,7 @@ private fun AddBusTile(onAdd: () -> Unit) {
     ) {
         Icon(painterResource(R.drawable.add), null, tint = LabColors.Primary, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.mixer_add_bus), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
+        Text(stringResource(R.string.mixer_add_bus), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
     }
 }
 

@@ -56,7 +56,8 @@ import app.musiku.R
 import app.musiku.constants.AudioQuality
 import app.musiku.constants.AudioQualityKey
 import app.musiku.eq.audio.AudioTap
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.Tok
 import app.musiku.utils.rememberEnumPreference
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -161,8 +162,8 @@ fun AudioQualityScreen(navController: NavController, modules: ModulesViewModel =
 private fun Footnote(text: String) {
     Text(
         text,
-        fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = LabColors.Secondary,
-        modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp),
+        fontFamily = SfPro, fontSize = 12.sp, lineHeight = 16.sp, color = Tok.Label3,
+        modifier = Modifier.padding(top = 10.dp, start = 14.dp, end = 14.dp),
     )
 }
 
@@ -180,11 +181,11 @@ private fun ProviderCaption(logo: Int?, name: String, status: String, on: Boolea
         Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.graphicsLayer { alpha = if (on) 1f else 0.45f }) { ProviderLogo(logo, size = 24, name = name) }
+        Box(Modifier.graphicsLayer { alpha = if (on) 1f else 0.45f }) { ProviderLogo(logo, size = 26, name = name) }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
-            Text(status, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = LabColors.Secondary)
+            Text(name, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Tok.Label1)
+            Text(status, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 15.sp, color = Tok.Label3)
         }
     }
 }
@@ -203,14 +204,14 @@ internal fun ProviderLogo(logo: Int?, size: Int, name: String? = null) {
                 modifier = Modifier.size(size.dp),
             )
         } else if (name != null) {
-            Text(name.take(1).uppercase(), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = (size * 0.44f).sp, color = Color.Black.copy(alpha = 0.7f))
+            Text(name.take(1).uppercase(), fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = (size * 0.44f).sp, color = Color.Black.copy(alpha = 0.7f))
         }
     }
 }
 
 @Composable
 internal fun QualityRow(title: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) Color(0xFF2A2A2E) else Color(0xFF111113), tween(200), label = "row")
+    val bg by animateColorAsState(if (selected) Tok.AccentFill else Tok.Fill1, tween(200), label = "row")
     val alpha by animateFloatAsState(if (enabled) 1f else 0.35f, tween(250), label = "enabled")
     val check by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "check")
     Row(
@@ -219,21 +220,21 @@ internal fun QualityRow(title: String, description: String, selected: Boolean, e
             .graphicsLayer { this.alpha = alpha }
             .clip(RoundedCornerShape(18.dp))
             .background(bg)
-            .border(1.dp, if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(18.dp))
+            .border(0.5.dp, if (selected) Tok.Accent.copy(alpha = 0.5f) else Tok.Hairline, RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White)
-            Text(description, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = LabColors.Secondary)
+            Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Tok.Label1)
+            Text(description, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 15.sp, color = Tok.Label3)
         }
         Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier.size(22.dp).graphicsLayer { scaleX = check; scaleY = check; this.alpha = check },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.check), null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.check), null, tint = Tok.Accent, modifier = Modifier.size(20.dp))
         }
     }
 }

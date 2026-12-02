@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import kotlin.math.roundToInt
 
 private val ArrowGap = 26.dp
@@ -140,9 +140,9 @@ fun ProviderOrder(
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f).graphicsLayer { alpha = if (on) 1f else 0.5f }) {
-                            Text(name(id), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White, maxLines = 1)
+                            Text(name(id), fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White, maxLines = 1)
                             status(id)?.let {
-                                Text(it, fontFamily = InterFontFamily, fontSize = 11.sp, color = LabColors.Secondary, maxLines = 1)
+                                Text(it, fontFamily = SfPro, fontSize = 11.sp, color = LabColors.Secondary, maxLines = 1)
                             }
                         }
                         // the handle: dragging it moves the row, a tap on it does nothing rather than reaching the row and switching the provider

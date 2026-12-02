@@ -45,7 +45,7 @@ import app.musiku.eq.data.ParametricEQBand
 import app.musiku.ui.screens.audiolab.LabCard
 import app.musiku.ui.screens.audiolab.LabColors
 import app.musiku.ui.screens.audiolab.LabSectionLabel
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.frequencyLabel
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -61,7 +61,7 @@ fun EqBandsSection(
         Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.eqx_bands_hint),
-            fontFamily = InterFontFamily, fontSize = 12.sp, color = LabColors.Faint,
+            fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Faint,
             modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
@@ -81,8 +81,8 @@ private fun BandSliders(nodes: List<ParametricEQBand>, onGain: (Int, Double) -> 
     val currentOnGain by rememberUpdatedState(onGain)
     var active by remember { mutableIntStateOf(-1) }
 
-    val valueStyle = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = LabColors.Secondary)
-    val freqStyle = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = LabColors.Faint)
+    val valueStyle = TextStyle(fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = LabColors.Secondary)
+    val freqStyle = TextStyle(fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = LabColors.Faint)
 
     Canvas(
         modifier = Modifier

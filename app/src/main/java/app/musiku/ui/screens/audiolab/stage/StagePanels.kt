@@ -42,7 +42,7 @@ import app.musiku.ui.screens.audiolab.LabSlider
 import app.musiku.ui.screens.audiolab.LabTextAction
 import app.musiku.ui.screens.audiolab.LabToggleRow
 import app.musiku.ui.screens.audiolab.pct
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -148,7 +148,7 @@ internal fun StagePill(label: String, on: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = foreground)
+        Text(label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = foreground)
     }
 }
 

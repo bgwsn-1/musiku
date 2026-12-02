@@ -26,7 +26,7 @@ import app.musiku.R
 import app.musiku.playback.audio.pass.PassBlocker
 import app.musiku.ui.component.PopupSheetState
 import app.musiku.ui.screens.update.SheetPrimaryButton
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 
 // asked right when passthrough goes on while something still changes the sound, so nobody has to find the card further down to learn why nothing happened
 fun PopupSheetState.showPassBlockersOffer(blockers: Set<PassBlocker>, onTurnOff: () -> Unit) {
@@ -55,13 +55,13 @@ private fun PassBlockersOfferContent(blockers: Set<PassBlocker>) {
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(R.string.audiopass_offer_title),
-            fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp,
+            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp,
             letterSpacing = (-0.6).sp, color = Color.White,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.audiopass_offer_body),
-            fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp,
+            fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp,
             color = LabColors.Secondary,
         )
         Spacer(Modifier.height(14.dp))
@@ -71,7 +71,7 @@ private fun PassBlockersOfferContent(blockers: Set<PassBlocker>) {
                 Spacer(Modifier.width(10.dp))
                 Text(
                     stringResource(blocker.label),
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
+                    fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
                 )
             }
         }

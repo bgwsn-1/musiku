@@ -44,7 +44,7 @@ import app.musiku.ui.component.SheetLabel
 import app.musiku.ui.component.SheetPillButton
 import app.musiku.ui.component.SheetTextField
 import app.musiku.ui.screens.library.showConfirm
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 
 /** which page a preset belongs to: its name under the sheet's title, its icon on the tile and an example name for the field */
 internal class PresetPlace(@StringRes val name: Int, @DrawableRes val icon: Int, @StringRes val example: Int)
@@ -159,7 +159,7 @@ private fun PresetSheetContent(
         if (taken) {
             Text(
                 stringResource(R.string.preset_sheet_taken),
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 color = TakenColor,

@@ -75,7 +75,7 @@ import app.musiku.ui.screens.audiolab.rememberLabTime
 import app.musiku.ui.screens.audiolab.rememberOnScreen
 import app.musiku.ui.screens.audiolab.rememberPicturesHeld
 import app.musiku.ui.screens.audiolab.trackOnScreen
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.frequencyLabel
 import app.musiku.viewmodels.gainLabel
 import kotlin.math.abs
@@ -132,13 +132,13 @@ fun EqGraphSection(
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.eqx_freq_response),
-                fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp,
+                fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp,
                 color = LabColors.Secondary, modifier = Modifier.weight(1f),
             )
             if (node != null) {
                 Text(
                     "${frequencyLabel(node.frequency)} ${gainLabel(node.nodeGain())}",
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                     color = LabColors.node(index),
                 )
             }
@@ -148,7 +148,7 @@ fun EqGraphSection(
         Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.eqx_graph_hint),
-            fontFamily = InterFontFamily, fontSize = 12.sp, color = LabColors.Faint,
+            fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Faint,
             modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
@@ -234,7 +234,7 @@ private fun EqGraph(
     var dragging by remember { mutableIntStateOf(-1) }
     val selectedPulse by animateFloatAsState(if (dragging >= 0) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "drag")
 
-    val labelStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, color = LabColors.Faint)
+    val labelStyle = TextStyle(fontFamily = SfPro, fontSize = 10.sp, color = LabColors.Faint)
     val plotOf: DrawScope.() -> Plot = {
         Plot(left = 30.dp.toPx(), top = 10.dp.toPx(), right = size.width - 10.dp.toPx(), bottom = size.height - 24.dp.toPx())
     }
@@ -439,12 +439,12 @@ private fun NodeDetail(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.eqx_node_title, frequencyLabel(node.frequency)),
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White,
+                    fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White,
                 )
                 Text(
                     "${stringResource(filterTypeRes(node.filterType)).lowercase()} · Q ${String.format("%.1f", node.q)}" +
                         if (node.filterType == FilterType.LPQ || node.filterType == FilterType.HPQ) "" else " · ${gainLabel(node.gain)}",
-                    fontFamily = InterFontFamily, fontSize = 13.sp, color = LabColors.Secondary,
+                    fontFamily = SfPro, fontSize = 13.sp, color = LabColors.Secondary,
                 )
             }
             AppSwitch(checked = node.enabled, onCheckedChange = { on -> onUpdate { it.copy(enabled = on) } })
@@ -472,7 +472,7 @@ private fun NodeDetail(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(filterTypeRes(type)), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg)
+                    Text(stringResource(filterTypeRes(type)), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = fg)
                 }
             }
         }
@@ -511,7 +511,7 @@ private fun NodeDetail(
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.eqx_remove_node), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                Text(stringResource(R.string.eqx_remove_node), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                     color = Color(0xFFFF8A80))
             }
         }

@@ -73,7 +73,7 @@ import app.musiku.playback.audio.pass.PassBlocker
 import app.musiku.playback.audio.pass.UsbDriver
 import app.musiku.ui.component.AppSwitch
 import app.musiku.ui.component.LocalZoomOutOverlayState
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.utils.rememberEnumPreference
 import app.musiku.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
@@ -258,12 +258,12 @@ private fun StatusCard(shown: Shown, mixerRate: Int?, onPermission: () -> Unit) 
     LabCard(padding = 20.dp) {
         Text(
             stringResource(R.string.audiopass_status_label),
-            fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 20.sp,
             letterSpacing = (-0.02).em, color = Color(0xFF8E8E93),
         )
         Text(
             stringResource(status),
-            fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp,
+            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp,
             letterSpacing = (-0.03).em, color = Color.White,
         )
         Spacer(Modifier.height(14.dp))
@@ -414,7 +414,7 @@ private fun InfoRows(rows: List<Pair<String, String>>) {
 
 @Composable
 private fun Note(text: String, color: Color = LabColors.Secondary) {
-    Text(text, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = color)
+    Text(text, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 16.sp, color = color)
 }
 
 @Composable
@@ -427,7 +427,7 @@ private fun PillButton(text: String, enabled: Boolean = true, onClick: () -> Uni
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
-            text, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+            text, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
             color = if (enabled) Color.White else LabColors.Faint,
         )
     }
@@ -445,7 +445,7 @@ private fun OptionTile(title: String, checked: Boolean, onChange: (Boolean) -> U
             .clickable { onChange(!checked) }
             .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
-        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp, color = Color.White)
+        Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp, color = Color.White)
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
         AppSwitch(checked = checked, onCheckedChange = onChange)
     }
@@ -473,7 +473,7 @@ private fun PassthroughCard(
             LabPanel {
                 Text(
                     stringResource(R.string.audiopass_modes).uppercase(),
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp,
+                    fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp,
                     color = LabColors.Secondary,
                 )
                 AudioPassMode.entries.forEach { option ->
@@ -522,7 +522,7 @@ private fun DirectUsbCard(
         Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
             Text(
                 stringResource(R.string.audiopass_usb_title),
-                fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
+                fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
             )
             Spacer(Modifier.height(4.dp))
             when (permitted) {
@@ -568,7 +568,7 @@ private fun UsbDriverPicker() {
     Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
         Text(
             stringResource(R.string.audiopass_usb_driver),
-            fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
+            fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
         )
         Spacer(Modifier.height(8.dp))
         LabSelect(
@@ -614,7 +614,7 @@ private fun BlockersCard(active: Set<PassBlocker>, lossyToo: Boolean, canRestore
         Row(verticalAlignment = Alignment.Top) {
             Text(
                 stringResource(if (active.isEmpty()) R.string.audiopass_blockers_clear_title else R.string.audiopass_blockers_title),
-                fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp,
+                fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp,
                 color = Color.White, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(10.dp))
@@ -628,7 +628,7 @@ private fun BlockersCard(active: Set<PassBlocker>, lossyToo: Boolean, canRestore
                 Spacer(Modifier.width(10.dp))
                 Text(
                     stringResource(blocker.label),
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                    fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                     color = if (on) Color.White else LabColors.Faint,
                 )
             }

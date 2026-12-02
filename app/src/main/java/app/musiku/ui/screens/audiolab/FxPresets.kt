@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.musiku.R
 import app.musiku.ui.component.LocalZoomOutOverlayState
 import app.musiku.ui.component.RemoteFocus
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.AudioLabViewModel
 
 @Composable
@@ -55,7 +55,7 @@ internal fun FxPresetsSection(viewModel: AudioLabViewModel) {
     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.fx_presets),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             letterSpacing = (-0.02).em,

@@ -42,7 +42,7 @@ import app.musiku.eq.EightDSettings
 import app.musiku.ui.component.AppSwitch
 import app.musiku.ui.component.LocalNavAnimatedContentScope
 import app.musiku.ui.component.damageBoundary
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlinx.coroutines.flow.first
 import kotlin.math.PI
@@ -67,7 +67,7 @@ internal fun EightDAudioCard(viewModel: AudioLabViewModel) {
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.eight_d_title),
-                    fontFamily = InterFontFamily,
+                    fontFamily = SfPro,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 17.sp,
                     color = LabColors.Primary,
@@ -75,7 +75,7 @@ internal fun EightDAudioCard(viewModel: AudioLabViewModel) {
                 Spacer(Modifier.height(3.dp))
                 Text(
                     stringResource(R.string.eight_d_description),
-                    fontFamily = InterFontFamily,
+                    fontFamily = SfPro,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     color = LabColors.Secondary,

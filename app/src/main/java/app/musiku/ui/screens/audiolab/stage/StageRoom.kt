@@ -57,7 +57,7 @@ import app.musiku.ui.screens.audiolab.rememberLabTime
 import app.musiku.ui.screens.audiolab.rememberOnScreen
 import app.musiku.ui.screens.audiolab.rememberPicturesHeld
 import app.musiku.ui.screens.audiolab.trackOnScreen
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import kotlin.math.sqrt
 
 /** where a thing in the room is, in settings terms */
@@ -201,7 +201,7 @@ internal fun StageRoom(
         }
         Text(
             stringResource(R.string.stage_room_hint),
-            fontFamily = InterFontFamily,
+            fontFamily = SfPro,
             fontSize = 11.sp,
             lineHeight = 14.sp,
             color = LabColors.Faint,
@@ -242,7 +242,7 @@ private fun rememberStageLabels(stage: State<StageSettings>): State<Map<Int, Tex
     val numbered = stringResource(R.string.stage_source_numbered)
     val measurer = rememberTextMeasurer()
     val keys by remember { derivedStateOf { stage.value.objects.map { it.id to it.source } } }
-    val style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+    val style = TextStyle(fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
     return remember(keys, names, numbered) {
         derivedStateOf { labelsOf(keys, names, numbered).mapValues { (_, text) -> measurer.measure(text, style) } }
     }

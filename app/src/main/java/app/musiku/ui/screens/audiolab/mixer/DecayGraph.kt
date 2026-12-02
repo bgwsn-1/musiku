@@ -39,7 +39,7 @@ import app.musiku.eq.mixer.FxKind
 import app.musiku.eq.mixer.MixerNative
 import app.musiku.ui.screens.audiolab.LabColors
 import app.musiku.ui.screens.audiolab.LabStage
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -175,9 +175,9 @@ private fun DecayLabel(name: String, seconds: Float?, color: Color) {
         else -> String.format(Locale.ROOT, "%.1f s", seconds)
     }
     Row {
-        Text(name, fontFamily = InterFontFamily, fontSize = 12.sp, color = color)
+        Text(name, fontFamily = SfPro, fontSize = 12.sp, color = color)
         Spacer(Modifier.padding(start = 5.dp))
-        Text(value, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
+        Text(value, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = LabColors.Primary)
     }
 }
 

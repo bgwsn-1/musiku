@@ -68,15 +68,17 @@ import app.musiku.eq.EqSettings
 import app.musiku.playback.audio.AudioOutputs
 import app.musiku.ui.component.damageBoundary
 import app.musiku.ui.component.pressBounce
-import app.musiku.ui.theme.InterFontFamily
+import androidx.compose.foundation.border
+import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.Tok
+import app.musiku.ui.theme.glassEdgeBrush
 import app.musiku.utils.rememberEnumPreference
 import app.musiku.utils.rememberPreference
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val HubCard = Color(0xFF222225)
-private val Sketch = Color(0xFF6A6A70)
+private val Sketch = Color(0xFF6A6A74)
 
 @Composable
 fun AudioLabScreen(
@@ -152,14 +154,22 @@ fun AudioLabScreen(
 
         val outputs = LocalPlayerConnection.current?.service?.audioOutputs
         val devices by remember(outputs) { outputs?.devices ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList()) }.collectAsState()
+        val activeBackend by remember(outputs) {
+            outputs?.activeBackend ?: kotlinx.coroutines.flow.MutableStateFlow(app.musiku.constants.AudioOutputBackend.AUDIOTRACK)
+        }.collectAsState()
         val usbDac = devices.firstOrNull { it.kind == AudioOutputs.Kind.USB }
+        val backendTag = when (activeBackend) {
+            app.musiku.constants.AudioOutputBackend.AUDIOTRACK -> "AudioTrack"
+            app.musiku.constants.AudioOutputBackend.AAUDIO -> "AAudio"
+            app.musiku.constants.AudioOutputBackend.OPENSL_ES -> "OpenSL ES"
+        }
         val pass: @Composable (Modifier) -> Unit = { modifier ->
             SmallHubCard(
                 title = stringResource(R.string.audiopass_hub_title),
                 status = when {
-                    usbDac != null -> usbDac.name.ifBlank { stringResource(R.string.audiopass_kind_usb) }
-                    devices.any { it.isActive && it.kind == AudioOutputs.Kind.BLUETOOTH } -> stringResource(R.string.audiopass_status_bluetooth)
-                    else -> stringResource(R.string.audiopass_status_none)
+                    usbDac != null -> "$backendTag · ${usbDac.name.ifBlank { stringResource(R.string.audiopass_kind_usb) }}"
+                    devices.any { it.isActive && it.kind == AudioOutputs.Kind.BLUETOOTH } -> "$backendTag · ${stringResource(R.string.audiopass_status_bluetooth)}"
+                    else -> backendTag
                 },
                 onClick = { navController.navigate("audio_pass") },
                 modifier = modifier,
@@ -228,7 +238,6 @@ private fun qualityName(q: AudioQuality, firstProvider: String?): String = when 
     )
 }
 
-/** the equalizer's and effects' card, a green dot and the state in small type with the name under it */
 @Composable
 private fun BigHubCard(
     title: String,
@@ -242,28 +251,27 @@ private fun BigHubCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // at least the mock's height; a big system font makes it taller instead of cutting it
-            .heightIn(min = 128.dp)
+            .heightIn(min = 124.dp)
             .pressBounce(interaction, pressedScale = 0.97f)
             .clip(RoundedCornerShape(26.dp))
-            .background(HubCard)
+            .background(Tok.Surface)
+            .border(0.5.dp, if (on) Tok.Accent.copy(alpha = 0.35f) else Tok.Hairline, RoundedCornerShape(26.dp))
             .clickable(interaction, null, onClick = onClick)
             .damageBoundary(),
     ) {
         Box(Modifier.matchParentSize()) { sketch() }
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 18.dp)) {
-            StatusLine(status, on, Modifier.fillMaxWidth(0.66f))
-            Spacer(Modifier.height(30.dp))
+        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
+            Box(Modifier.fillMaxWidth(0.68f)) { StatusLine(status, on) }
+            Spacer(Modifier.height(26.dp))
             Text(
                 title,
-                fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 30.sp,
-                letterSpacing = (-0.03).em, color = Color.White,
+                fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 26.sp,
+                letterSpacing = (-0.4).sp, color = Tok.Label1,
             )
         }
     }
 }
 
-/** the shorter card for quality and transitions: the name, its state under it, the drawing at the right */
 @Composable
 private fun SmallHubCard(
     title: String,
@@ -276,20 +284,22 @@ private fun SmallHubCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
+            .heightIn(min = 66.dp)
             .pressBounce(interaction, pressedScale = 0.97f)
-            .clip(RoundedCornerShape(20.dp))
-            .background(HubCard)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Tok.Surface)
+            .border(0.5.dp, glassEdgeBrush(), RoundedCornerShape(22.dp))
             .clickable(interaction, null, onClick = onClick)
             .damageBoundary(),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize()) { sketch() }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).fillMaxWidth(0.62f)) {
-            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp).fillMaxWidth(0.66f)) {
+            Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Tok.Label1)
+            Spacer(Modifier.height(2.dp))
             Text(
-                status.uppercase(),
-                fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = Color(0xFF8A8A8E),
+                status,
+                fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = Tok.Label3,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -298,15 +308,27 @@ private fun SmallHubCard(
 
 @Composable
 private fun StatusLine(status: String, on: Boolean, modifier: Modifier = Modifier) {
-    val dot by androidx.compose.animation.animateColorAsState(
-        if (on) Color(0xFF8BE07A) else Color(0xFF5C5C63), tween(300), label = "dot",
+    val pillBg by androidx.compose.animation.animateColorAsState(
+        if (on) Tok.AccentFill else Tok.Fill1, tween(250), label = "pillBg",
     )
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-        Spacer(Modifier.width(8.dp))
+    val dot by androidx.compose.animation.animateColorAsState(
+        if (on) Tok.Accent else Tok.Label3, tween(250), label = "dot",
+    )
+    val fg by androidx.compose.animation.animateColorAsState(
+        if (on) Tok.Accent else Tok.Label3, tween(250), label = "fg",
+    )
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(pillBg)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(6.dp))
         Text(
             status,
-            fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Color(0xFF8A8A8E),
+            fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = fg,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
@@ -334,6 +356,8 @@ private fun BoxScope.EqualizerSketch(eq: EqSettings) {
     val level = remember { LevelFollower() }
     val time = sketchTime { eq.enabled && app.musiku.eq.audio.AudioTap.isLive }
     val last = remember { floatArrayOf(-1f) }
+    val surfaceColor = Tok.Surface
+    val accentColor = Tok.Accent
     Canvas(Modifier.fillMaxSize()) {
         val t = time.value
         if (t != last[0]) { level.update(0.016f); last[0] = t }
@@ -348,8 +372,8 @@ private fun BoxScope.EqualizerSketch(eq: EqSettings) {
                 drawLine(Sketch, Offset(x, top), Offset(x, bottom), 4.dp.toPx(), StrokeCap.Round)
                 val bob = level.punch * 4.dp.toPx() * sin(t * 9f + i * 2f)
                 val y = (top + bottom) / 2 - (gain / 12f) * (bottom - top) / 2 + bob
-                drawCircle(HubCard, 11.dp.toPx(), Offset(x, y))
-                drawCircle(if (eq.enabled) Color(0xFF9A9AA0) else Sketch, 11.dp.toPx(), Offset(x, y), style = Stroke(4.dp.toPx()))
+                drawCircle(surfaceColor, 11.dp.toPx(), Offset(x, y))
+                drawCircle(if (eq.enabled) accentColor else Sketch, 11.dp.toPx(), Offset(x, y), style = Stroke(4.dp.toPx()))
             }
         }
     }
@@ -361,9 +385,11 @@ private fun BoxScope.FxSketch(active: Boolean) {
     val measurer = rememberTextMeasurer()
     val glow by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "fx")
     val time = sketchTime { active }
+    val surfaceColor = Tok.Surface
+    val accentColor = Tok.Accent
     Canvas(Modifier.fillMaxSize()) {
         val style = TextStyle(
-            fontFamily = InterFontFamily, fontWeight = FontWeight.Light, fontStyle = FontStyle.Italic,
+            fontFamily = SfPro, fontWeight = FontWeight.Light, fontStyle = FontStyle.Italic,
             fontSize = (size.height / density * 1.05f).sp,
             drawStyle = Stroke(width = 1.6.dp.toPx()),
         )

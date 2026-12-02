@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.musiku.ui.theme.InterFontFamily
+import app.musiku.ui.theme.SfPro
 
 /** where a card stands in the header picture: low in its corner, its bottom well under the sheet */
 internal val LabCardStart = 22.dp
@@ -75,7 +75,7 @@ internal fun LabCardFace(
         if (label != null) {
             Text(
                 label.uppercase(),
-                fontFamily = InterFontFamily,
+                fontFamily = SfPro,
                 fontWeight = FontWeight.Medium,
                 // a long name gets smaller rather than cut, loudness still fits
                 fontSize = (20f * (7f / label.length).coerceAtMost(1f)).coerceAtLeast(13f).sp,
