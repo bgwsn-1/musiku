@@ -1,5 +1,6 @@
 package app.musiku.ui.screens
 
+import app.musiku.i18n.AppStrings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollConfiguration
@@ -187,22 +188,24 @@ fun ExploreScreen() {
             }
 
             loadFailed && !hasContent -> {
+                val str = AppStrings.current
                 LazyColumn(
                     modifier = Modifier.iosBounce(),
                     contentPadding = PaddingValues(top = 116.dp, bottom = DockInset),
                 ) {
-                    item { EmptyState("Jelajahi belum bisa dimuat", "Cek koneksi internet lalu coba lagi.") }
+                    item { EmptyState(str.exploreLoadErrorTitle, str.exploreLoadErrorBody) }
                 }
             }
 
             else -> {
+                val str = AppStrings.current
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().iosBounce(),
                     contentPadding = PaddingValues(start = 0.dp, top = 116.dp, bottom = DockInset + 16.dp),
                 ) {
                     item(key = "explore_title") {
                         Text(
-                            text = "Explore",
+                            text = str.exploreTitle,
                             color = Tok.Label1,
                             fontSize = 34.sp,
                             lineHeight = 41.sp,
@@ -228,26 +231,26 @@ fun ExploreScreen() {
 
                     exploreShelf(
                         key = "recommended",
-                        title = "Recommended for You",
+                        title = str.recommendedForYou,
                         items = recommended,
                         onOpen = { openExploreItem(it, ui, app.player) },
                     )
                     exploreShelf(
                         key = "new",
-                        title = "New release albums",
+                        title = str.newReleaseAlbums,
                         items = newReleases,
                         onOpen = { openExploreItem(it, ui, app.player) },
                     )
                     exploreShelf(
                         key = "top",
-                        title = "Top Songs",
+                        title = str.topSongs,
                         items = topSongs,
                         onOpen = { openExploreItem(it, ui, app.player) },
                     )
 
                     if (moods.isNotEmpty()) {
                         item(key = "moods_title", contentType = "shelf_title") {
-                            ShelfTitle("Mood and Genres")
+                            ShelfTitle(str.moodAndGenres)
                         }
                         item(key = "moods_row", contentType = "mood_tiles") {
                             LazyRow(

@@ -1,5 +1,6 @@
 package app.musiku.ui.screens
 
+import app.musiku.i18n.AppStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -210,30 +211,31 @@ private fun LibraryHome(onOpen: (LibraryPage) -> Unit, onHistory: () -> Unit) {
         }.take(6)
     }
 
-    LargeTitleList("Pustaka") {
+    val str = AppStrings.current
+    LargeTitleList(str.libraryTitle) {
         if (pinned.isNotEmpty()) {
             item(key = "pinned") { PinnedGrid(pinned) { pl -> ui.navigate(Routes.playlist(pl.id)) } }
         }
 
         item(key = "categories") {
             Column {
-                LibraryCategory("Playlist", SfLibraryIcons.MusicNoteList) { onOpen(LibraryPage.Playlists) }
-                LibraryCategory("Artis", SfLibraryIcons.Microphone) { onOpen(LibraryPage.Artists) }
-                LibraryCategory("Album", SfLibraryIcons.SquareStack) { onOpen(LibraryPage.Albums) }
-                LibraryCategory("Lagu", SfLibraryIcons.MusicNote) { onOpen(LibraryPage.Songs) }
-                LibraryCategory("Disukai", SfLibraryIcons.Heart) { onOpen(LibraryPage.Liked) }
-                LibraryCategory("Unduhan", MIcons.Download) { onOpen(LibraryPage.Downloads) }
-                LibraryCategory("Statistik & Replay", MIcons.Music) { ui.navigate(Routes.Stats) }
-                LibraryCategory("Riwayat", SfLibraryIcons.Clock) { onHistory() }
-                LibraryCategory("Spotify Saya", SfLibraryIcons.Link) { ui.navigate(Routes.SpotifyLibrary) }
-                LibraryCategory("Impor Link Spotify", MIcons.Download) { ui.spotifyImportOpen = true }
+                LibraryCategory(str.playlists, SfLibraryIcons.MusicNoteList) { onOpen(LibraryPage.Playlists) }
+                LibraryCategory(str.artists, SfLibraryIcons.Microphone) { onOpen(LibraryPage.Artists) }
+                LibraryCategory(str.albums, SfLibraryIcons.SquareStack) { onOpen(LibraryPage.Albums) }
+                LibraryCategory(str.songs, SfLibraryIcons.MusicNote) { onOpen(LibraryPage.Songs) }
+                LibraryCategory(str.liked, SfLibraryIcons.Heart) { onOpen(LibraryPage.Liked) }
+                LibraryCategory(str.downloads, MIcons.Download) { onOpen(LibraryPage.Downloads) }
+                LibraryCategory(str.statsAndReplay, MIcons.Music) { ui.navigate(Routes.Stats) }
+                LibraryCategory(str.history, SfLibraryIcons.Clock) { onHistory() }
+                LibraryCategory(str.mySpotify, SfLibraryIcons.Link) { ui.navigate(Routes.SpotifyLibrary) }
+                LibraryCategory(str.importSpotifyLink, MIcons.Download) { ui.spotifyImportOpen = true }
             }
         }
 
         if (recent.isNotEmpty()) {
             item(key = "recent-title") {
                 Text(
-                    "Baru Ditambahkan",
+                    str.recentlyAdded,
                     style = SfStyle(22.sp, 28.sp, FontWeight.Bold, (-0.26).sp),
                     color = Tok.Label1,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
@@ -265,12 +267,12 @@ private fun LibraryHome(onOpen: (LibraryPage) -> Unit, onHistory: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Dari Spotify",
+                        str.fromSpotify,
                         style = SfStyle(22.sp, 28.sp, FontWeight.Bold, (-0.26).sp),
                         color = Tok.Label1,
                     )
                     Text(
-                        "Lihat Semua",
+                        str.seeAll,
                         style = SfStyle(14.sp, 18.sp, FontWeight.SemiBold),
                         color = Tok.Accent,
                         modifier = Modifier.clip(CircleShape).pressable { ui.navigate(Routes.SpotifyLibrary) }.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -309,9 +311,9 @@ private fun LibraryHome(onOpen: (LibraryPage) -> Unit, onHistory: () -> Unit) {
             item(key = "library-empty") {
                 LibraryEmptyState(
                     icon = SfLibraryIcons.MusicNoteList,
-                    title = "Belum ada musik",
-                    body = "Tambahkan lagu lewat playlist atau impor dari Spotify, nanti muncul di sini.",
-                    action = "Impor dari Spotify",
+                    title = str.noMusicTitle,
+                    body = str.noMusicBody,
+                    action = str.importFromSpotify,
                     onAction = { ui.spotifyImportOpen = true },
                 )
             }
@@ -465,14 +467,15 @@ private fun LibraryCollection(page: LibraryPage, onBack: () -> Unit) {
     val spotifyPlaylists by app.spotifyAuth.playlists.collectAsState()
     var creating by remember { mutableStateOf(false) }
 
+    val str = AppStrings.current
     val title = when (page) {
-        LibraryPage.Playlists -> "Playlist"
-        LibraryPage.Artists -> "Artis"
-        LibraryPage.Albums -> "Album"
-        LibraryPage.Songs -> "Lagu"
-        LibraryPage.Liked -> "Disukai"
-        LibraryPage.Downloads -> "Unduhan"
-        else -> "Pustaka"
+        LibraryPage.Playlists -> str.playlists
+        LibraryPage.Artists -> str.artists
+        LibraryPage.Albums -> str.albums
+        LibraryPage.Songs -> str.songs
+        LibraryPage.Liked -> str.liked
+        LibraryPage.Downloads -> str.downloads
+        else -> str.libraryTitle
     }
     val artists = remember(liked) {
         liked.filter { !it.artist.isNullOrBlank() }.groupBy { it.artist!!.lowercase() }.map { (_, ts) ->
@@ -505,7 +508,7 @@ private fun LibraryCollection(page: LibraryPage, onBack: () -> Unit) {
             ) {
                 Icon(MIcons.Back, null, tint = Tok.Label1, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(3.dp))
-                Text("Pustaka", style = SfStyle(17.sp, 22.sp, FontWeight.Medium), color = Tok.Label1, maxLines = 1)
+                Text(str.libraryTitle, style = SfStyle(17.sp, 22.sp, FontWeight.Medium), color = Tok.Label1, maxLines = 1)
             }
         },
         actions = addAction,
@@ -551,9 +554,9 @@ private fun LibraryCollection(page: LibraryPage, onBack: () -> Unit) {
                     item(key = "no-playlists") {
                         LibraryEmptyState(
                             icon = SfLibraryIcons.MusicNoteList,
-                            title = "Belum ada playlist",
-                            body = "Buat playlist pertamamu untuk mulai mengumpulkan lagu.",
-                            action = "Buat playlist",
+                            title = str.noPlaylistsTitle,
+                            body = str.noPlaylistsBody,
+                            action = str.createPlaylist,
                             onAction = { creating = true },
                         )
                     }
@@ -772,8 +775,9 @@ private fun HistoryScreen(onBack: () -> Unit) {
         }
     } else null
 
+    val str = AppStrings.current
     LargeTitleList(
-        "Riwayat",
+        str.history,
         titleBottom = 10.dp,
         header = disabledHeader,
         leading = {
@@ -783,7 +787,7 @@ private fun HistoryScreen(onBack: () -> Unit) {
             ) {
                 Icon(MIcons.Back, null, tint = Tok.Label1, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(3.dp))
-                Text("Pustaka", style = SfStyle(17.sp, 22.sp, FontWeight.Medium), color = Tok.Label1, maxLines = 1)
+                Text(str.libraryTitle, style = SfStyle(17.sp, 22.sp, FontWeight.Medium), color = Tok.Label1, maxLines = 1)
             }
         },
         actions = {

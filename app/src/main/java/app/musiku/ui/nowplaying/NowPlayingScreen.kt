@@ -1,5 +1,6 @@
 package app.musiku.ui.nowplaying
 
+import app.musiku.i18n.AppStrings
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.collectAsState
@@ -608,11 +609,12 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
         }
         if (showQualityInfo) {
             val isHiRes = quality == StreamQuality.HI_RES_LOSSLESS
+            val str = AppStrings.current
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showQualityInfo = false },
                 confirmButton = {
                     androidx.compose.material3.TextButton(onClick = { showQualityInfo = false }) {
-                        Text("Tutup", color = Color.White)
+                        Text(str.close, color = Color.White)
                     }
                 },
                 containerColor = Color(0xFF1C1C1E),
@@ -621,8 +623,7 @@ private fun PlayerSeek(state: NowPlayingState, actions: NowPlayingActions) {
                 title = { Text(if (isHiRes) "Hi-Res Lossless" else "Lossless", fontWeight = FontWeight.Bold) },
                 text = {
                     Text(
-                        if (isHiRes) "Audio FLAC Hi-Res Lossless (hingga 24-bit/192 kHz) — metadata dari Apple Music."
-                        else "Audio FLAC Lossless (16-bit/44.1 kHz – 24-bit/48 kHz) — metadata dari Apple Music.",
+                        if (isHiRes) str.losslessDescHiRes else str.losslessDescStd,
                         fontSize = 14.sp,
                     )
                 },

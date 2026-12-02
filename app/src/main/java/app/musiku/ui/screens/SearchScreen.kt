@@ -1,5 +1,6 @@
 package app.musiku.ui.screens
 
+import app.musiku.i18n.AppStrings
 import app.musiku.ui.theme.MIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -90,7 +91,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.delay
 
-private val TABS = listOf("Semua", "Lagu", "Video", "Album", "Artis")
+@Composable
+private fun localizedSearchTabs(): List<String> {
+    val str = AppStrings.current
+    return listOf(str.searchAll, str.songs, str.searchVideos, str.albums, str.artists)
+}
 
 /**
  * Convx's search: a large title, the field, and — before anything is typed — YouTube Music's
@@ -130,9 +135,10 @@ fun SearchScreen() {
     Box(Modifier.fillMaxSize()) {
     if (query.isNotEmpty() && heroUrl != null) HeroBackdrop(heroUrl)
 
+    val str = AppStrings.current
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Cari",
+            str.searchTitle,
             color = Tok.Label1,
             fontSize = 34.sp,
             lineHeight = 41.sp,
@@ -165,7 +171,7 @@ fun SearchScreen() {
             Box(Modifier.weight(1f)) {
                 if (input.isEmpty()) {
                     Text(
-                        "Cari di YouTube Music…",
+                        str.searchPlaceholder,
                         color = Tok.Label1.copy(alpha = 0.6f),
                         fontSize = 17.sp,
                         maxLines = 1,
@@ -202,13 +208,13 @@ fun SearchScreen() {
             return@Column
         }
 
-        ScopePills(TABS, tab) { tab = it }
+        ScopePills(localizedSearchTabs(), tab) { tab = it }
 
         when (val l = load) {
             is Load.Loading -> Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
                 MusikuLoading()
             }
-            is Load.Err -> EmptyState("Pencarian gagal", "Cek koneksi internet lalu coba lagi.")
+            is Load.Err -> EmptyState(str.searchFailedTitle, str.searchFailedBody)
             is Load.Ok -> Results(l.value, tab) { id -> ui.navigate(id) }
         }
     }
@@ -384,8 +390,9 @@ private fun ScopePills(labels: List<String>, selected: Int, onSelect: (Int) -> U
 
 @Composable
 private fun Results(r: SearchResults, tab: Int, go: (String) -> Unit) {
+    val str = AppStrings.current
     if (r.isEmpty) {
-        EmptyState("Tidak ada hasil", "Coba kata kunci lain atau periksa ejaannya.")
+        EmptyState(str.noResultsTitle, str.noResultsBody)
         return
     }
     val app = LocalApp.current
@@ -396,7 +403,7 @@ private fun Results(r: SearchResults, tab: Int, go: (String) -> Unit) {
 
     LazyColumn(contentPadding = PaddingValues(bottom = DockInset)) {
         if ((all || tab == 1) && r.songs.isNotEmpty()) {
-            item(key = "h-songs") { ResultSectionTitle("Lagu", first = true) }
+            item(key = "h-songs") { ResultSectionTitle(str.songs, first = true) }
             val list = r.songs.take(cap)
             itemsIndexed(list, key = { i, t -> "s${t.videoId}-$i" }) { i, t ->
                 val active = ps.current?.videoId == t.videoId
@@ -413,7 +420,7 @@ private fun Results(r: SearchResults, tab: Int, go: (String) -> Unit) {
             }
         }
         if ((all || tab == 2) && r.videos.isNotEmpty()) {
-            item(key = "h-videos") { ResultSectionTitle("Video", first = all && r.songs.isEmpty()) }
+            item(key = "h-videos") { ResultSectionTitle(str.searchVideos, first = all && r.songs.isEmpty()) }
             val list = r.videos.take(cap)
             itemsIndexed(list, key = { i, t -> "v${t.videoId}-$i" }) { i, t ->
                 val active = ps.current?.videoId == t.videoId
@@ -431,7 +438,7 @@ private fun Results(r: SearchResults, tab: Int, go: (String) -> Unit) {
         }
         if ((all || tab == 3) && r.albums.isNotEmpty()) {
             item(key = "h-albums") {
-                ResultSectionTitle("Album", first = all && r.songs.isEmpty() && r.videos.isEmpty())
+                ResultSectionTitle(str.albums, first = all && r.songs.isEmpty() && r.videos.isEmpty())
             }
             val list = r.albums.take(cap)
             itemsIndexed(list, key = { i, a -> "a${a.browseId}-$i" }) { _, a ->
@@ -449,7 +456,7 @@ private fun Results(r: SearchResults, tab: Int, go: (String) -> Unit) {
         if ((all || tab == 4) && r.artists.isNotEmpty()) {
             item(key = "h-artists") {
                 ResultSectionTitle(
-                    "Artis",
+                    str.artists,
                     first = all && r.songs.isEmpty() && r.videos.isEmpty() && r.albums.isEmpty(),
                 )
             }

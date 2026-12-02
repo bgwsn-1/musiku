@@ -78,6 +78,8 @@ import app.musiku.ui.components.Tappable
 import app.musiku.ui.components.pressable
 import app.musiku.ui.components.rememberLoad
 import app.musiku.ui.theme.MIcons
+import app.musiku.i18n.AppStrings
+import app.musiku.i18n.UiStrings
 import app.musiku.ui.theme.Tok
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
@@ -172,8 +174,9 @@ fun HomeScreen() {
         }
     }
 
+    val str = AppStrings.current
     LargeTitleList(
-        "Beranda",
+        str.tabHome,
         titleBottom = 4.dp,
         itemSpacing = HomeItemSpacing,
         gutter = HomeGutter,
@@ -188,7 +191,7 @@ fun HomeScreen() {
         if (chipList.isNotEmpty()) {
             item(key = "chips") {
                 ChipsRow(
-                    chips = listOf<Pair<HomeChip?, String>>(null to "Semua") +
+                    chips = listOf<Pair<HomeChip?, String>>(null to str.searchAll) +
                         chipList.map { it to it.title },
                     currentValue = selectedChip,
                     onValueUpdate = { selectChip(it) },
@@ -205,7 +208,7 @@ fun HomeScreen() {
                     contentAlignment = Alignment.Center,
                 ) { MusikuLoading() }
             }
-            chip != null -> chipFeed(chipShelves.orEmpty(), app.player, ui, feedMotion) { loadChip(chip) }
+            chip != null -> chipFeed(chipShelves.orEmpty(), app.player, ui, str, feedMotion) { loadChip(chip) }
             else -> when (val l = load) {
                 is Load.Loading -> item(key = "loading") {
                     Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.6f), contentAlignment = Alignment.Center) {
@@ -214,14 +217,14 @@ fun HomeScreen() {
                 }
                 is Load.Err -> item(key = "error") {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        EmptyState("Beranda belum bisa dimuat", "Cek koneksi, lalu coba lagi. Kamu tetap bisa mencari lagu.")
+                        EmptyState(str.homeLoadErrorTitle, str.homeLoadErrorBody)
                         Text(
-                            "Coba lagi", color = Tok.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            str.tryAgain, color = Tok.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.pressable { attempt++ }.padding(12.dp),
                         )
                     }
                 }
-                is Load.Ok -> homeFeed(l.value, recent, app.player, ui, feedMotion)
+                is Load.Ok -> homeFeed(l.value, recent, app.player, ui, str, feedMotion)
             }
         }
     }
@@ -287,6 +290,7 @@ private fun LazyListScope.homeFeed(
     recent: List<Track>,
     player: PlayerController,
     ui: UiState,
+    str: UiStrings,
     motion: Modifier,
 ) {
     // Convx's home opens on the Top Picks rail. Musiku's feed marks that shelf from the charts
@@ -301,7 +305,7 @@ private fun LazyListScope.homeFeed(
         item(key = "hero") {
             Box(motion) {
                 HomeHeroRail(
-                    title = heroShelf?.title?.ifBlank { null } ?: "Pilihan teratas untukmu",
+                    title = heroShelf?.title?.ifBlank { null } ?: str.topPicks,
                     entries = heroEntries,
                 )
             }
@@ -312,7 +316,7 @@ private fun LazyListScope.homeFeed(
         item(key = "recent") {
             Box(motion) {
                 HomeCardRow(
-                    title = "Dengarkan lagi",
+                    title = str.listenAgain,
                     entries = recentEntries(recent.take(12), player, ui),
                     chevron = true,
                 )
@@ -322,13 +326,13 @@ private fun LazyListScope.homeFeed(
 
     shelves.forEachIndexed { index, shelf ->
         if (shelf.hero) return@forEachIndexed
-        homeShelf("shelf-$index", shelf, player, ui, motion)
+        homeShelf("shelf-$index", shelf, player, ui, str, motion)
     }
 
     item(key = "footer") {
         Box(motion) {
             Text(
-                "Metadata dari YouTube Music. Favorit dan playlist tersimpan di perangkat ini, tanpa akun.",
+                str.homeFooter,
                 color = Tok.Label3, fontSize = 13.sp, lineHeight = 18.sp,
                 modifier = Modifier.padding(horizontal = HomeGutter, vertical = 8.dp),
             )
@@ -344,15 +348,16 @@ private fun LazyListScope.chipFeed(
     shelves: List<HomeShelf>,
     player: PlayerController,
     ui: UiState,
+    str: UiStrings,
     motion: Modifier,
     onRetry: () -> Unit,
 ) {
     if (shelves.isEmpty()) {
         item(key = "chip-empty") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                EmptyState("Filter ini belum bisa dimuat", "Cek koneksi, lalu coba lagi.")
+                EmptyState(str.filterLoadErrorTitle, str.filterLoadErrorBody)
                 Text(
-                    "Coba lagi", color = Tok.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    str.tryAgain, color = Tok.Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.pressable { onRetry() }.padding(12.dp),
                 )
             }
@@ -360,7 +365,7 @@ private fun LazyListScope.chipFeed(
         return
     }
     shelves.forEachIndexed { index, shelf ->
-        homeShelf("chip-shelf-$index", shelf, player, ui, motion)
+        homeShelf("chip-shelf-$index", shelf, player, ui, str, motion)
     }
 }
 
@@ -370,6 +375,7 @@ private fun LazyListScope.homeShelf(
     shelf: HomeShelf,
     player: PlayerController,
     ui: UiState,
+    str: UiStrings,
     motion: Modifier = Modifier,
 ) {
     val queue = shelf.items.mapNotNull { it.toTrack() }
@@ -377,7 +383,7 @@ private fun LazyListScope.homeShelf(
         item(key = key) {
             Box(motion) {
                 HomeListColumns(
-                    title = shelf.title.ifBlank { "Lagu pilihan" },
+                    title = shelf.title.ifBlank { str.quickPicks },
                     entries = shelf.toEntries(player, ui),
                     onPlayAll = queue.takeIf { it.isNotEmpty() }?.let { tracks ->
                         { player.playTracks(tracks) }
@@ -389,7 +395,7 @@ private fun LazyListScope.homeShelf(
         item(key = key) {
             Box(motion) {
                 HomeCardRow(
-                    title = shelf.title.ifBlank { "Untukmu" },
+                    title = shelf.title.ifBlank { str.forYou },
                     entries = shelf.toEntries(player, ui),
                     chevron = true,
                 )
@@ -584,8 +590,9 @@ private fun HomeSectionHeader(
             if (onChevron != null) Chevron()
         }
         if (onPlayAll != null) {
+            val str = AppStrings.current
             Text(
-                "Putar semua", color = Tok.Label2, fontSize = 15.sp, lineHeight = 20.sp,
+                str.playAll, color = Tok.Label2, fontSize = 15.sp, lineHeight = 20.sp,
                 maxLines = 1, modifier = Modifier.pressable(onClick = onPlayAll),
             )
         }

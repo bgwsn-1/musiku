@@ -1,5 +1,6 @@
 package app.musiku.ui.components
 
+import app.musiku.i18n.AppStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.MutableTransitionState
@@ -175,26 +176,28 @@ fun TrackMenu(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val str = AppStrings.current
                 Icon(MMenuIcons.Share, contentDescription = null, tint = if (dark) Color.White else Color.Black, modifier = Modifier.size(28.dp))
-                Text("Bagikan", color = if (dark) Color.White else Color.Black, fontSize = 14.sp)
+                Text(str.share, color = if (dark) Color.White else Color.Black, fontSize = 14.sp)
             }
             Sep(dark)
+            val str = AppStrings.current
             MenuRow(
                 if (isCurrent && state.playing) MIcons.Pause else MIcons.Play,
-                if (isCurrent && state.playing) "Jeda" else "Putar",
+                if (isCurrent && state.playing) str.pause else str.play,
                 dark = dark,
                 onClick = act { if (isCurrent) app.player.toggle() else app.player.playTracks(listOf(track)) },
             )
-            MenuRow(MMenuIcons.Next, "Putar berikutnya", dark = dark, onClick = act { app.player.enqueue(track, next = true) })
-            MenuRow(MMenuIcons.Queue, "Tambah ke antrian", dark = dark, onClick = act { app.player.enqueue(track, next = false) })
+            MenuRow(MMenuIcons.Next, str.playNext, dark = dark, onClick = act { app.player.enqueue(track, next = true) })
+            MenuRow(MMenuIcons.Queue, str.addToQueue, dark = dark, onClick = act { app.player.enqueue(track, next = false) })
             Sep(dark)
             MenuRow(
                 if (isLiked) MMenuIcons.HeartFilled else MMenuIcons.Heart,
-                if (isLiked) "Hapus dari favorit" else "Tambah ke favorit",
+                if (isLiked) str.removeFromFavorites else str.addToFavorites,
                 dark = dark,
                 onClick = act { app.player.toggleLike(track) },
             )
-            MenuRow(MMenuIcons.Plus, "Tambah ke playlist…", dark = dark, onClick = act { ui.addToPlaylist = track })
+            MenuRow(MMenuIcons.Plus, str.addToPlaylist, dark = dark, onClick = act { ui.addToPlaylist = track })
             when {
                 dl?.isCompleted == true -> MenuRow(
                     MIcons.Trash,
@@ -218,25 +221,24 @@ fun TrackMenu(
                 )
                 else -> MenuRow(
                     MIcons.Download,
-                    "Unduh untuk offline",
+                    str.downloadOffline,
                     dark = dark,
                     onClick = act {
                         app.downloads.download(track)
-                        app.player.say("Mengunduh ${track.title}")
                     },
                 )
             }
             Sep(dark)
             if (track.albumId != null) {
-                MenuRow(MMenuIcons.Album, "Buka album", subtitle = track.album, dark = dark, onClick = act { ui.navigate(Routes.album(track.albumId)) })
+                MenuRow(MMenuIcons.Album, str.openAlbum, subtitle = track.album, dark = dark, onClick = act { ui.navigate(Routes.album(track.albumId)) })
             }
             if (track.artistId != null) {
-                MenuRow(MMenuIcons.Mic, "Buka artis", subtitle = track.artist, dark = dark, onClick = act { ui.navigate(Routes.artist(track.artistId)) })
+                MenuRow(MMenuIcons.Mic, str.openArtist, subtitle = track.artist, dark = dark, onClick = act { ui.navigate(Routes.artist(track.artistId)) })
             }
-            MenuRow(MMenuIcons.Info, "Info lagu", dark = dark, onClick = act { ui.infoTrack = track })
+            MenuRow(MMenuIcons.Info, str.songInfoTitle, dark = dark, onClick = act { ui.infoTrack = track })
             if (onRemove != null) {
                 Sep(dark)
-                MenuRow(MIcons.Trash, "Hapus dari playlist", dark = dark, danger = true, onClick = act(onRemove))
+                MenuRow(MIcons.Trash, str.removeFromPlaylist, dark = dark, danger = true, onClick = act(onRemove))
             }
         }
     }

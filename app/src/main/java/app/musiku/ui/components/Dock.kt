@@ -1,5 +1,6 @@
 package app.musiku.ui.components
 
+import app.musiku.i18n.AppStrings
 import app.musiku.ui.theme.MIcons
 import app.musiku.ui.theme.SfIcons
 import app.musiku.ui.theme.SfNavIcons
@@ -329,7 +330,8 @@ internal fun MiniPlayerBody(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp * shown),
             ) {
-                PillControl(if (playing) MIcons.Pause else MIcons.Play, if (playing) "Jeda" else "Putar", interactive, onToggle)
+                val str = AppStrings.current
+                PillControl(if (playing) MIcons.Pause else MIcons.Play, if (playing) str.pause else str.play, interactive, onToggle)
                 Box(
                     Modifier
                         .width(44.dp * shown)
@@ -370,17 +372,19 @@ private fun PillControl(icon: ImageVector, label: String, interactive: Boolean, 
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector, val glyph: Dp)
 
-// Convx's floating bar draws SF Symbols at 32dp (28dp for Search/Explore); glyphs come from bundled SF Symbols.
-private val Tabs = listOf(
-    Tab(Routes.Home, "Beranda", SfIcons.HouseFill, 32.dp),
-    Tab(Routes.Search, "Cari", SfIcons.Magnifyingglass, 28.dp),
-    Tab(Routes.Radio, "Radio", SfNavIcons.DotRadiowavesLeftAndRight, 32.dp),
-    Tab(Routes.Library, "Pustaka", SfIcons.MusicNoteSquareStackFill, 32.dp),
-    Tab(Routes.Explore, "Jelajahi", SfNavIcons.SquareGrid2x2Fill, 28.dp),
-)
+@Composable
+private fun localizedTabs(): List<Tab> {
+    val str = AppStrings.current
+    return listOf(
+        Tab(Routes.Home, str.tabHome, SfIcons.HouseFill, 32.dp),
+        Tab(Routes.Search, str.tabSearch, SfIcons.Magnifyingglass, 28.dp),
+        Tab(Routes.Radio, str.tabRadio, SfNavIcons.DotRadiowavesLeftAndRight, 32.dp),
+        Tab(Routes.Library, str.tabLibrary, SfIcons.MusicNoteSquareStackFill, 32.dp),
+        Tab(Routes.Explore, str.tabExplore, SfNavIcons.SquareGrid2x2Fill, 28.dp),
+    )
+}
 
-private val SearchTabIndex = 1
-private val SearchTab = Tabs[SearchTabIndex]
+private const val SearchTabIndex = 1
 
 /**
  * Convx's floating dock: the mini player above the full tab bar when expanded, one inline row of
@@ -451,8 +455,10 @@ fun MorphDock(
     val dockHeight = lerp(if (hasPlayer) DockExpandedHeight else DockBarHeight, DockBarHeight, travel)
     val labelAlpha = (1f - travel).coerceIn(0f, 1f)
     val thumbAlpha = (1f - travel * 2f).coerceIn(0f, 1f)
-    val selectedIndex = Tabs.indexOfFirst { it.route == selected }.coerceAtLeast(0)
-    val contentIndex = Tabs.indexOfFirst { it.route == contentTab }.takeIf { it >= 0 } ?: 0
+    val tabs = localizedTabs()
+    val searchTab = tabs[SearchTabIndex]
+    val selectedIndex = tabs.indexOfFirst { it.route == selected }.coerceAtLeast(0)
+    val contentIndex = tabs.indexOfFirst { it.route == contentTab }.takeIf { it >= 0 } ?: 0
 
     // Convx keeps the puck on the last user-chosen tab and only moves it when navigation or a
     // finished drag changes the selection.
@@ -469,7 +475,7 @@ fun MorphDock(
         val width = maxWidth
         val barY = dockHeight - DockBarHeight
         val barWidth = lerp(width, DockInlineCircle, surface)
-        val expandedItem = (width - DockBarInset * 2 - DockItemGap * (Tabs.size - 1)) / Tabs.size
+        val expandedItem = (width - DockBarInset * 2 - DockItemGap * (tabs.size - 1)) / tabs.size
         val step = expandedItem + DockItemGap
         fun center(index: Int): Dp = DockBarInset + step * index + expandedItem / 2
 
@@ -506,7 +512,7 @@ fun MorphDock(
             DampedDragAnimation(
                 animationScope = scope,
                 initialValue = currentIndex.toFloat(),
-                valueRange = 0f..(Tabs.size - 1).toFloat(),
+                valueRange = 0f..(tabs.size - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
@@ -519,10 +525,10 @@ fun MorphDock(
                 },
                 onDragStarted = {},
                 onDragStopped = {
-                    val target = targetValue.fastRoundToInt().coerceIn(0, Tabs.size - 1)
+                    val target = targetValue.fastRoundToInt().coerceIn(0, tabs.size - 1)
                     if (currentIndex != target) {
                         currentIndex = target
-                        onSelectNow.value(Tabs[target].route)
+                        onSelectNow.value(tabs[target].route)
                     } else {
                         animateToValue(target.toFloat())
                     }
@@ -532,7 +538,7 @@ fun MorphDock(
                     if (stepPx > 0f) {
                         updateValue(
                             (targetValue + dragAmount.x / stepPx)
-                                .coerceIn(0f, (Tabs.size - 1).toFloat())
+                                .coerceIn(0f, (tabs.size - 1).toFloat())
                         )
                         scope.launch { offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x) }
                     }
@@ -602,7 +608,7 @@ fun MorphDock(
                     .liquidGlass(CircleShape)
                     .then(interactiveHighlight.modifier),
             ) {
-                Tabs.forEachIndexed { index, tab ->
+                tabs.forEachIndexed { index, tab ->
                     if (index == SearchTabIndex) return@forEachIndexed
                     val isContent = index == contentIndex
                     val target = if (isContent) contentCenter else lerp(center(index), leftCenter, travel)
@@ -643,12 +649,12 @@ fun MorphDock(
                         .clip(CircleShape),
                 )
                 DockTabItem(
-                    tab = SearchTab,
-                    selected = SearchTab.route == selected,
+                    tab = searchTab,
+                    selected = searchTab.route == selected,
                     labelAlpha = labelAlpha,
                     itemAlpha = 1f,
                     // Convx's standalone search tab navigates without expanding the bar.
-                    onClick = { onSelect(SearchTab.route) },
+                    onClick = { onSelect(searchTab.route) },
                 )
             }
         }
