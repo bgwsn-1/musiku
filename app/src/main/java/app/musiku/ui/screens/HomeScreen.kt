@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,17 +41,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +83,8 @@ import app.musiku.i18n.AppStrings
 import app.musiku.i18n.UiStrings
 import app.musiku.ui.theme.Tok
 import coil.compose.AsyncImage
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 // Convx's Home rhythm (AppPage): a 20dp gutter, every list item 10dp apart, section headers 14dp
@@ -175,6 +178,20 @@ fun HomeScreen() {
     }
 
     val str = AppStrings.current
+    val playbackPair by remember(app.player) {
+        app.player.ui.map { it.current?.videoId to it.playing }.distinctUntilChanged()
+    }.collectAsState(initial = null to false)
+    val playingTrackId = playbackPair.first
+    val isPlaying = playbackPair.second
+
+    val homeShelves = (load as? Load.Ok)?.value
+    val preparedHome = remember(homeShelves, recent, app.player, ui) {
+        homeShelves?.let { prepareFeed(it, recent, includeHeroAndRecent = true, app.player, ui) }
+    }
+    val preparedChip = remember(chipShelves, app.player, ui) {
+        chipShelves?.let { prepareFeed(it, emptyList(), includeHeroAndRecent = false, app.player, ui) }
+    }
+
     LargeTitleList(
         str.tabHome,
         titleBottom = 4.dp,
@@ -208,7 +225,14 @@ fun HomeScreen() {
                     contentAlignment = Alignment.Center,
                 ) { MusikuLoading() }
             }
-            chip != null -> chipFeed(chipShelves.orEmpty(), app.player, ui, str, feedMotion) { loadChip(chip) }
+            chip != null -> chipFeed(
+                preparedChip,
+                playingTrackId = playingTrackId,
+                isPlaying = isPlaying,
+                str = str,
+                motion = feedMotion,
+                onRetry = { loadChip(chip) },
+            )
             else -> when (val l = load) {
                 is Load.Loading -> item(key = "loading") {
                     Box(Modifier.fillMaxWidth().fillParentMaxHeight(0.6f), contentAlignment = Alignment.Center) {
@@ -224,13 +248,19 @@ fun HomeScreen() {
                         )
                     }
                 }
-                is Load.Ok -> homeFeed(l.value, recent, app.player, ui, str, feedMotion)
+                is Load.Ok -> homeFeed(
+                    preparedHome,
+                    playingTrackId = playingTrackId,
+                    isPlaying = isPlaying,
+                    str = str,
+                    motion = feedMotion,
+                )
             }
         }
     }
 }
 
-/** One Home entry, already resolved into what a card, rail hero or list row needs to draw. */
+@Immutable
 private class HomeEntry(
     val title: String,
     val subtitle: String,
@@ -242,6 +272,76 @@ private class HomeEntry(
     val onClick: () -> Unit,
     val onLongClick: ((Rect) -> Unit)? = null,
 )
+
+private class CoordsHolder {
+    var coords: LayoutCoordinates? = null
+    fun bounds(): Rect = coords?.takeIf { it.isAttached }?.boundsInWindow() ?: Rect.Zero
+}
+
+private val HeroFooterScrim = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.35f to Color.Black.copy(alpha = 0.52f),
+    1f to Color.Black.copy(alpha = 0.84f),
+)
+
+@Immutable
+private class PreparedShelf(
+    val key: String,
+    val title: String,
+    val isSongList: Boolean,
+    val entries: List<HomeEntry>,
+    val onPlayAll: (() -> Unit)?,
+)
+
+@Immutable
+private class PreparedFeed(
+    val heroTitle: String?,
+    val heroEntries: List<HomeEntry>,
+    val recentEntries: List<HomeEntry>,
+    val shelves: List<PreparedShelf>,
+)
+
+private fun prepareFeed(
+    shelves: List<HomeShelf>,
+    recent: List<Track>,
+    includeHeroAndRecent: Boolean,
+    player: PlayerController,
+    ui: UiState,
+): PreparedFeed {
+    val heroShelf = if (includeHeroAndRecent) shelves.firstOrNull { it.hero } else null
+    val heroFromRecent = includeHeroAndRecent && heroShelf == null
+    val heroEntries = when {
+        !includeHeroAndRecent -> emptyList()
+        heroShelf != null -> heroShelf.toEntries(player, ui)
+        else -> recentEntries(recent.take(12), player, ui)
+    }
+    val recentList = if (includeHeroAndRecent && !heroFromRecent && recent.size >= 2) {
+        recentEntries(recent.take(12), player, ui)
+    } else {
+        emptyList()
+    }
+    val mapped = ArrayList<PreparedShelf>(shelves.size)
+    shelves.forEachIndexed { index, shelf ->
+        if (includeHeroAndRecent && shelf.hero) return@forEachIndexed
+        val isSong = shelf.isSongShelf()
+        val queue = if (isSong) shelf.items.mapNotNull { it.toTrack() } else emptyList()
+        mapped.add(
+            PreparedShelf(
+                key = if (includeHeroAndRecent) "shelf-$index" else "chip-shelf-$index",
+                title = shelf.title,
+                isSongList = isSong,
+                entries = shelf.toEntries(player, ui),
+                onPlayAll = queue.takeIf { it.isNotEmpty() }?.let { tracks -> { player.playTracks(tracks) } },
+            ),
+        )
+    }
+    return PreparedFeed(
+        heroTitle = heroShelf?.title?.ifBlank { null },
+        heroEntries = heroEntries,
+        recentEntries = recentList,
+        shelves = mapped,
+    )
+}
 
 private fun HomeShelf.toEntries(app: PlayerController, ui: UiState): List<HomeEntry> {
     val queue = items.mapNotNull { it.toTrack() }
@@ -286,47 +386,40 @@ private fun HomeShelf.isSongShelf(): Boolean {
 }
 
 private fun LazyListScope.homeFeed(
-    shelves: List<HomeShelf>,
-    recent: List<Track>,
-    player: PlayerController,
-    ui: UiState,
+    feed: PreparedFeed?,
+    playingTrackId: String?,
+    isPlaying: Boolean,
     str: UiStrings,
     motion: Modifier,
 ) {
-    // Convx's home opens on the Top Picks rail. Musiku's feed marks that shelf from the charts
-    // page; without one, the recently played songs stand in so the rail is never empty.
-    val heroShelf = shelves.firstOrNull { it.hero }
-    val heroFromRecent = heroShelf == null
-    val heroEntries = when {
-        heroShelf != null -> heroShelf.toEntries(player, ui)
-        else -> recentEntries(recent.take(12), player, ui)
-    }
-    if (heroEntries.isNotEmpty()) {
+    if (feed == null) return
+    if (feed.heroEntries.isNotEmpty()) {
         item(key = "hero") {
             Box(motion) {
                 HomeHeroRail(
-                    title = heroShelf?.title?.ifBlank { null } ?: str.topPicks,
-                    entries = heroEntries,
+                    title = feed.heroTitle ?: str.topPicks,
+                    entries = feed.heroEntries,
                 )
             }
         }
     }
 
-    if (!heroFromRecent && recent.size >= 2) {
+    if (feed.recentEntries.isNotEmpty()) {
         item(key = "recent") {
             Box(motion) {
                 HomeCardRow(
                     title = str.listenAgain,
-                    entries = recentEntries(recent.take(12), player, ui),
+                    entries = feed.recentEntries,
                     chevron = true,
+                    playingTrackId = playingTrackId,
+                    isPlaying = isPlaying,
                 )
             }
         }
     }
 
-    shelves.forEachIndexed { index, shelf ->
-        if (shelf.hero) return@forEachIndexed
-        homeShelf("shelf-$index", shelf, player, ui, str, motion)
+    feed.shelves.forEach { shelf ->
+        homeShelf(shelf, playingTrackId, isPlaying, str, motion)
     }
 
     item(key = "footer") {
@@ -340,19 +433,15 @@ private fun LazyListScope.homeFeed(
     }
 }
 
-/**
- * A chip's feed: the same shelf renderers Home uses, without the Top Picks rail and the
- * recently-played row that only belong to the unfiltered page.
- */
 private fun LazyListScope.chipFeed(
-    shelves: List<HomeShelf>,
-    player: PlayerController,
-    ui: UiState,
+    feed: PreparedFeed?,
+    playingTrackId: String?,
+    isPlaying: Boolean,
     str: UiStrings,
     motion: Modifier,
     onRetry: () -> Unit,
 ) {
-    if (shelves.isEmpty()) {
+    if (feed == null || feed.shelves.isEmpty()) {
         item(key = "chip-empty") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 EmptyState(str.filterLoadErrorTitle, str.filterLoadErrorBody)
@@ -364,40 +453,38 @@ private fun LazyListScope.chipFeed(
         }
         return
     }
-    shelves.forEachIndexed { index, shelf ->
-        homeShelf("chip-shelf-$index", shelf, player, ui, str, motion)
+    feed.shelves.forEach { shelf ->
+        homeShelf(shelf, playingTrackId, isPlaying, str, motion)
     }
 }
 
 /** Song shelves of eight or more become list columns; everything else draws as cards. */
 private fun LazyListScope.homeShelf(
-    key: String,
-    shelf: HomeShelf,
-    player: PlayerController,
-    ui: UiState,
+    shelf: PreparedShelf,
+    playingTrackId: String?,
+    isPlaying: Boolean,
     str: UiStrings,
     motion: Modifier = Modifier,
 ) {
-    val queue = shelf.items.mapNotNull { it.toTrack() }
-    if (shelf.isSongShelf()) {
-        item(key = key) {
+    if (shelf.isSongList) {
+        item(key = shelf.key) {
             Box(motion) {
                 HomeListColumns(
                     title = shelf.title.ifBlank { str.quickPicks },
-                    entries = shelf.toEntries(player, ui),
-                    onPlayAll = queue.takeIf { it.isNotEmpty() }?.let { tracks ->
-                        { player.playTracks(tracks) }
-                    },
+                    entries = shelf.entries,
+                    onPlayAll = shelf.onPlayAll,
                 )
             }
         }
     } else {
-        item(key = key) {
+        item(key = shelf.key) {
             Box(motion) {
                 HomeCardRow(
                     title = shelf.title.ifBlank { str.forYou },
-                    entries = shelf.toEntries(player, ui),
+                    entries = shelf.entries,
                     chevron = true,
+                    playingTrackId = playingTrackId,
+                    isPlaying = isPlaying,
                 )
             }
         }
@@ -455,25 +542,25 @@ private fun HomeHeroRail(title: String, entries: List<HomeEntry>) {
  */
 @Composable
 private fun HomeHeroCard(entry: HomeEntry) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val coords = remember { CoordsHolder() }
     Tappable(
         onClick = entry.onClick,
-        onLongClick = entry.onLongClick?.let { f -> { f(bounds) } },
+        onLongClick = entry.onLongClick?.let { f -> { f(coords.bounds()) } },
         pressScale = 0.97f,
         description = "${entry.title} — ${entry.subtitle}",
         modifier = Modifier
             .width(HeroWidth)
-            .onGloballyPositioned { bounds = it.boundsInWindow() },
+            .onGloballyPositioned { coords.coords = it },
     ) {
         Box(
             Modifier
                 .width(HeroWidth)
                 .height(HeroHeight)
                 .shadow(
-                    elevation = 20.dp,
+                    elevation = 8.dp,
                     shape = HeroShape,
-                    ambientColor = Color.Black.copy(alpha = 0.16f),
-                    spotColor = Color.Black.copy(alpha = 0.16f),
+                    ambientColor = Color.Black.copy(alpha = 0.14f),
+                    spotColor = Color.Black.copy(alpha = 0.14f),
                 )
                 .clip(HeroShape)
                 .background(Tok.Fill1),
@@ -490,27 +577,9 @@ private fun BoxScope.HeroFooter(entry: HomeEntry) {
         Modifier
             .align(Alignment.BottomStart)
             .fillMaxWidth()
-            .height(HeroBand),
+            .height(HeroBand)
+            .background(HeroFooterScrim),
     ) {
-        if (entry.img != null) {
-            // The same cover, softened into a colour field. Scaling past the band keeps the
-            // blur from eating its own edges the way a plain Gaussian pass would. Convx has no
-            // low-device variant for this footer; removing the blur exposes the sharp artwork.
-            Box(Modifier.fillMaxSize().blur(20.dp)) {
-                AsyncImage(
-                    model = entry.img,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = 1.3f
-                        scaleY = 1.3f
-                    },
-                )
-            }
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.12f)))
-        } else {
-            Box(Modifier.fillMaxSize().background(Tok.Fill1))
-        }
 
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
@@ -606,11 +675,12 @@ private fun HomeCardRow(
     title: String,
     entries: List<HomeEntry>,
     chevron: Boolean,
+    playingTrackId: String?,
+    isPlaying: Boolean,
 ) {
     if (entries.isEmpty()) return
     val rowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val ps by LocalApp.current.player.ui.collectAsState()
 
     Column(Modifier.fillMaxWidth()) {
         HomeSectionHeader(
@@ -631,10 +701,11 @@ private fun HomeCardRow(
             horizontalArrangement = Arrangement.spacedBy(HomeCardGap),
         ) {
             itemsIndexed(entries, key = { i, e -> "$i-${e.title}" }) { _, entry ->
+                val isCurrent = entry.track != null && playingTrackId == entry.track.videoId
                 HomeShelfCard(
                     entry,
-                    isCurrent = entry.track != null && ps.current?.videoId == entry.track.videoId,
-                    isPlaying = entry.track != null && ps.current?.videoId == entry.track.videoId && ps.playing,
+                    isCurrent = isCurrent,
+                    isPlaying = isCurrent && isPlaying,
                 )
             }
         }
@@ -643,15 +714,15 @@ private fun HomeCardRow(
 
 @Composable
 private fun HomeShelfCard(entry: HomeEntry, isCurrent: Boolean, isPlaying: Boolean) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val coords = remember { CoordsHolder() }
     Tappable(
         onClick = entry.onClick,
-        onLongClick = entry.onLongClick?.let { f -> { f(bounds) } },
+        onLongClick = entry.onLongClick?.let { f -> { f(coords.bounds()) } },
         pressScale = 0.97f,
         description = entry.title,
         modifier = Modifier
             .width(HomeCardWidth)
-            .onGloballyPositioned { bounds = it.boundsInWindow() },
+            .onGloballyPositioned { coords.coords = it },
     ) {
         Column {
             Box(
@@ -726,15 +797,15 @@ private fun HomeListColumns(
 
 @Composable
 private fun HomeListRow(entry: HomeEntry) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val coords = remember { CoordsHolder() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .onGloballyPositioned { bounds = it.boundsInWindow() }
+            .onGloballyPositioned { coords.coords = it }
             .pressable(
                 onClick = entry.onClick,
-                onLongClick = entry.onLongClick?.let { f -> { f(bounds) } },
+                onLongClick = entry.onLongClick?.let { f -> { f(coords.bounds()) } },
                 pressScale = 0.985f,
             )
             .padding(vertical = 5.dp),

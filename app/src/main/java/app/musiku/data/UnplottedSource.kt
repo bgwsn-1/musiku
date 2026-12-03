@@ -1,6 +1,10 @@
 package app.musiku.data
 
 import android.util.Log
+import app.musiku.lyrics.LyricsEntry
+import app.musiku.lyrics.WordTimestamp
+import app.musiku.model.LyricLine
+import app.musiku.model.Lyrics
 import app.musiku.model.Track
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -92,6 +96,101 @@ class UnplottedSource(baseClient: OkHttpClient) {
             }
         }
         return null
+    }
+
+    fun resolveLyricsBlocking(track: Track, durationSec: Int? = null): Lyrics? {
+        val cleanTitle = cleanQuery(track.title)
+        if (cleanTitle.isBlank()) return null
+        val cleanArtist = track.artist?.let(::cleanArtist).orEmpty()
+        val durSec = durationSec?.takeIf { it > 0 } ?: parseDurationSec(track.duration)
+
+        val candidates = findMatches(cleanTitle, cleanArtist, durSec, requireLossless = false)
+        if (candidates.isEmpty()) return null
+
+        for (candidate in candidates.take(3)) {
+            val lyrics = fetchLyrics(candidate.id) ?: continue
+            if (lyrics.hasText) return lyrics
+        }
+        return null
+    }
+
+    private fun fetchLyrics(trackId: String): Lyrics? {
+        val url = "$BASE_URL/lyrics".toHttpUrl().newBuilder()
+            .addQueryParameter("id", trackId)
+            .build()
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .header("Referer", "$BASE_URL/")
+            .build()
+        val body = runCatching {
+            client.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                r.body?.string()
+            }
+        }.getOrNull() ?: return null
+
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        val linesJson = root.optJSONArray("lines") ?: return null
+        if (linesJson.length() == 0) return null
+
+        val isSynced = root.optBoolean("synced", false)
+        val entries = ArrayList<LyricsEntry>(linesJson.length())
+        val plainLines = ArrayList<String>(linesJson.length())
+        var anyWords = false
+
+        for (i in 0 until linesJson.length()) {
+            val obj = linesJson.optJSONObject(i) ?: continue
+            val text = obj.optString("text", "").trim()
+            if (text.isEmpty()) continue
+            plainLines.add(text)
+            if (!isSynced) continue
+
+            val timeMs = obj.optLong("timeMs", -1L)
+            if (timeMs < 0L) continue
+            val agent = obj.optString("agent", "").trim().takeIf { it.isNotEmpty() }
+
+            val sylArr = obj.optJSONArray("syllables")
+            val words = if (sylArr != null && sylArr.length() > 0) {
+                ArrayList<WordTimestamp>(sylArr.length()).also { list ->
+                    for (j in 0 until sylArr.length()) {
+                        val s = sylArr.optJSONObject(j) ?: continue
+                        val sText = s.optString("text", "")
+                        if (sText.isEmpty()) continue
+                        val beginMs = s.optLong("beginMs", timeMs)
+                        val endMs = s.optLong("endMs", beginMs)
+                        val spaceAfter = s.optBoolean("spaceAfter", false)
+                        val tokenText = if (spaceAfter && j < sylArr.length() - 1) "$sText " else sText
+                        list.add(WordTimestamp(tokenText, beginMs / 1000.0, endMs / 1000.0))
+                    }
+                }.takeIf { it.isNotEmpty() }
+            } else null
+
+            if (words != null) anyWords = true
+            entries.add(
+                LyricsEntry(
+                    time = timeMs,
+                    text = text,
+                    words = words,
+                    syllables = words,
+                    agent = agent,
+                ),
+            )
+        }
+
+        if (isSynced && entries.isNotEmpty()) {
+            entries.sort()
+            return Lyrics(
+                lines = entries.map { LyricLine(it.time / 1000f, it.text) },
+                entries = entries,
+                synced = true,
+                wordSynced = anyWords,
+                source = "apple-music",
+            )
+        }
+
+        val plain = plainLines.joinToString("\n").takeIf { it.isNotBlank() } ?: return null
+        return Lyrics(plain = plain, source = "apple-music")
     }
 
     private data class AlbumMotion(

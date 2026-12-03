@@ -147,7 +147,7 @@ class ProviderHealth(baseClient: OkHttpClient) {
             ProbeSpec(
                 id = "apple_music",
                 name = "Apple Music",
-                subtitle = "Katalog & stream Lossless / Hi-Res",
+                subtitle = "Katalog, lirik & stream Lossless / Hi-Res",
                 category = Category.AUDIO,
                 url = "https://music.unplotted.co/atmos/search?q=weeknd&format=lossless&limit=1",
             ),

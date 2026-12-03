@@ -39,15 +39,24 @@ object LrcParser {
 
 class LyricsRepo(private val http: OkHttpClient, private val yt: YtMusic) {
     private val cache = ConcurrentHashMap<String, Lyrics>()
+    private val appleSource by lazy { UnplottedSource(http) }
 
     suspend fun load(track: Track, durationSec: Float?): Lyrics {
         cache[track.videoId]?.let { return it }
         val durationInt = durationSec?.roundToInt() ?: -1
-        val found = fromBetterLyrics(track.title, track.artist, durationInt, track.album)
-            ?: fromLrcRed(track.title, track.artist, durationInt)
-            ?: fromLrclib(track.title, track.artist, durationSec)
-            ?: yt.ytLyrics(track.videoId)?.let { Lyrics(plain = it, source = "youtube-music") }
-            ?: Lyrics()
+        val apple = withContext(Dispatchers.IO) {
+            runCatching { appleSource.resolveLyricsBlocking(track, durationInt.takeIf { it > 0 }) }.getOrNull()
+        }
+        val found = if (apple != null && apple.synced) {
+            apple
+        } else {
+            fromBetterLyrics(track.title, track.artist, durationInt, track.album)
+                ?: fromLrcRed(track.title, track.artist, durationInt)
+                ?: fromLrclib(track.title, track.artist, durationSec)
+                ?: apple
+                ?: yt.ytLyrics(track.videoId)?.let { Lyrics(plain = it, source = "youtube-music") }
+                ?: Lyrics()
+        }
         if (found.hasText || durationSec != null) cache[track.videoId] = found
         return found
     }

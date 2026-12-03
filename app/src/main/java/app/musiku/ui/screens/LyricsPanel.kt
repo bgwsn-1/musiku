@@ -84,19 +84,6 @@ fun LyricsPanel(track: Track, onClose: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    when {
-                        lyrics == null -> "Mencari lirik…"
-                        lyrics.wordSynced && lyrics.source == "betterlyrics" -> "Lirik sinkron kata · BetterLyrics"
-                        lyrics.wordSynced && lyrics.source == "lrcred" -> "Lirik sinkron kata · lrc.red"
-                        lyrics.source == "lrclib" && lyrics.synced -> "Lirik sinkron · LRCLib"
-                        lyrics.source == "youtube-music" -> "Lirik · YouTube Music"
-                        lyrics.hasText -> "Lirik"
-                        else -> "Tidak ada lirik"
-                    },
-                    color = Tok.Label2,
-                    fontSize = 13.sp,
-                )
             }
             Box(
                 Modifier.size(40.dp).clip(CircleShape).background(Tok.Fill1).pressable(onClick = onClose),
