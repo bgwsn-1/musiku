@@ -152,9 +152,16 @@ class ProviderHealth(baseClient: OkHttpClient) {
                 url = "https://music.unplotted.co/atmos/search?q=weeknd&format=lossless&limit=1",
             ),
             ProbeSpec(
+                id = "apple_lyrics",
+                name = "Apple Music Lyrics",
+                subtitle = "Lirik sinkron kata-per-kata utama",
+                category = Category.LYRICS,
+                url = "https://music.unplotted.co/atmos/lyrics?id=1505683988",
+            ),
+            ProbeSpec(
                 id = "boidu_lyrics",
                 name = "Boidu Lyrics",
-                subtitle = "Lirik sinkron kata-per-kata",
+                subtitle = "Lirik sinkron kata-per-kata cadangan",
                 category = Category.LYRICS,
                 url = "https://lyrics-api.boidu.dev/",
                 acceptNotFoundAsUp = true,
