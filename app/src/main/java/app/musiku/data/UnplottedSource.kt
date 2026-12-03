@@ -6,6 +6,7 @@ import app.musiku.lyrics.WordTimestamp
 import app.musiku.model.LyricLine
 import app.musiku.model.Lyrics
 import app.musiku.model.Track
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -151,20 +152,10 @@ class UnplottedSource(baseClient: OkHttpClient) {
             val agent = obj.optString("agent", "").trim().takeIf { it.isNotEmpty() }
 
             val sylArr = obj.optJSONArray("syllables")
-            val words = if (sylArr != null && sylArr.length() > 0) {
-                ArrayList<WordTimestamp>(sylArr.length()).also { list ->
-                    for (j in 0 until sylArr.length()) {
-                        val s = sylArr.optJSONObject(j) ?: continue
-                        val sText = s.optString("text", "")
-                        if (sText.isEmpty()) continue
-                        val beginMs = s.optLong("beginMs", timeMs)
-                        val endMs = s.optLong("endMs", beginMs)
-                        val spaceAfter = s.optBoolean("spaceAfter", false)
-                        val tokenText = if (spaceAfter && j < sylArr.length() - 1) "$sText " else sText
-                        list.add(WordTimestamp(tokenText, beginMs / 1000.0, endMs / 1000.0))
-                    }
-                }.takeIf { it.isNotEmpty() }
-            } else null
+            val words = parseWordTimestamps(sylArr, timeMs)
+            val pronText = obj.optString("pronunciation", "").trim().takeIf { it.isNotEmpty() }
+            val pronWords = parseWordTimestamps(obj.optJSONArray("pronunciationSyllables"), timeMs)
+            val transText = obj.optString("translation", "").trim().takeIf { it.isNotEmpty() }
 
             if (words != null) anyWords = true
             entries.add(
@@ -172,6 +163,9 @@ class UnplottedSource(baseClient: OkHttpClient) {
                     time = timeMs,
                     text = text,
                     words = words,
+                    romanizedTextFlow = MutableStateFlow(pronText),
+                    translatedTextFlow = MutableStateFlow(transText),
+                    romanizedWordsFlow = MutableStateFlow(pronWords),
                     syllables = words,
                     agent = agent,
                 ),
@@ -191,6 +185,22 @@ class UnplottedSource(baseClient: OkHttpClient) {
 
         val plain = plainLines.joinToString("\n").takeIf { it.isNotBlank() } ?: return null
         return Lyrics(plain = plain, source = "apple-music")
+    }
+
+    private fun parseWordTimestamps(arr: org.json.JSONArray?, fallbackTimeMs: Long): List<WordTimestamp>? {
+        if (arr == null || arr.length() == 0) return null
+        val list = ArrayList<WordTimestamp>(arr.length())
+        for (j in 0 until arr.length()) {
+            val s = arr.optJSONObject(j) ?: continue
+            val sText = s.optString("text", "")
+            if (sText.isEmpty()) continue
+            val beginMs = s.optLong("beginMs", fallbackTimeMs)
+            val endMs = s.optLong("endMs", beginMs)
+            val spaceAfter = s.optBoolean("spaceAfter", false)
+            val tokenText = if (spaceAfter && j < arr.length() - 1) "$sText " else sText
+            list.add(WordTimestamp(tokenText, beginMs / 1000.0, endMs / 1000.0))
+        }
+        return list.takeIf { it.isNotEmpty() }
     }
 
     private data class AlbumMotion(

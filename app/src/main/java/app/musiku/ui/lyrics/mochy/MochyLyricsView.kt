@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -375,6 +376,7 @@ fun MochyLyricsView(
                             }
                         }
                         val shown = rememberShownLyric(entry)
+                        val romanized by shown.entry.romanizedTextFlow.collectAsState()
                         val rowIndex = rowOfLine[index]
                         val lineAlignment = alignmentFor(entry, useAgentAlignment, mirrored)
                         LyricsGlowLine(
@@ -386,6 +388,7 @@ fun MochyLyricsView(
                             blurStage = look.blurStage,
                             positionProvider = { smoothPosMs },
                             accentColor = accentColor,
+                            subLine = romanized,
                             alignment = lineAlignment,
                             waveEnabled = motionStyle.shaded,
                             motionStyle = motionStyle,
