@@ -3,14 +3,23 @@ package app.musiku.player
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.MediaFormat
+import android.os.Handler
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.FormatHolder
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -24,6 +33,7 @@ import app.musiku.eq.audio.SpatialAudioProcessor
 import app.musiku.eq.audio.StageAudioProcessor
 import app.musiku.eq.mixer.MixerAudioProcessor
 import androidx.media3.common.audio.AudioProcessor
+import app.musiku.playback.audio.AudioDecoderPolicy
 import app.musiku.playback.audio.BackendRouterSink
 import app.musiku.playback.audio.NativeOutputSink
 import app.musiku.playback.audio.PrecisionSink
@@ -55,6 +65,12 @@ class PlaybackService : MediaSessionService() {
         val eqProcessor = CustomEqualizerAudioProcessor()
         app.equalizerService.addAudioProcessor(eqProcessor)
         val mixerProcessor = MixerAudioProcessor(app.audioLabStore.mixer)
+        var precisionSinkRef: PrecisionSink? = null
+        var passRouterRef: PassRouterSink? = null
+        fun updateSourceFormat(format: Format?) {
+            precisionSinkRef?.sourceFormat = format
+            passRouterRef?.sourceFormat = format
+        }
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
@@ -77,9 +93,65 @@ class PlaybackService : MediaSessionService() {
                     .build()
                 val nativeOutputSink = NativeOutputSink(app.audioOutputs, processors)
                 val backendRouter = BackendRouterSink(defaultAudioSink, nativeOutputSink, app.audioOutputs)
-                val precisionSink = PrecisionSink(backendRouter, app.audioOutputs)
-                return PassRouterSink(precisionSink, PassSink(app.audioPass), app.audioPass)
+                val precisionSink = PrecisionSink(backendRouter, app.audioOutputs).also {
+                    precisionSinkRef = it
+                }
+                return PassRouterSink(precisionSink, PassSink(app.audioPass), app.audioPass).also {
+                    passRouterRef = it
+                }
             }
+
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                out.add(
+                    object : MediaCodecAudioRenderer(
+                        context,
+                        mediaCodecSelector,
+                        enableDecoderFallback,
+                        eventHandler,
+                        eventListener,
+                        audioSink,
+                    ) {
+                        override fun supportsFormat(
+                            mediaCodecSelector: MediaCodecSelector,
+                            format: Format,
+                        ): Int {
+                            updateSourceFormat(format)
+                            return super.supportsFormat(mediaCodecSelector, format)
+                        }
+
+                        override fun onInputFormatChanged(formatHolder: FormatHolder): DecoderReuseEvaluation? {
+                            formatHolder.format?.let(::updateSourceFormat)
+                            return super.onInputFormatChanged(formatHolder)
+                        }
+
+                        override fun getMediaFormat(
+                            format: Format,
+                            codecMimeType: String,
+                            codecMaxInputSize: Int,
+                            codecOperatingRate: Float,
+                        ): MediaFormat {
+                            updateSourceFormat(format)
+                            return super.getMediaFormat(format, codecMimeType, codecMaxInputSize, codecOperatingRate)
+                        }
+                    },
+                )
+            }
+        }.setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+            val base = MediaCodecSelector.DEFAULT.getDecoderInfos(
+                mimeType,
+                requiresSecureDecoder,
+                requiresTunnelingDecoder,
+            )
+            AudioDecoderPolicy.selectDecoders(mimeType, base, hasFfmpegFallback = false)
         }
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(

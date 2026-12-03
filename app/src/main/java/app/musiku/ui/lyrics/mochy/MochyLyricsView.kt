@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val ActiveLineViewportFraction = 0.25f
+private const val ActiveLineViewportFraction = 0.28f
 private val MinPastLineVisibleHeight = 72.dp
 private const val RecenterDurationMs = 950
 internal const val LyricsRecenterDurationMs = RecenterDurationMs
@@ -211,6 +211,7 @@ fun MochyLyricsView(
     val listState = rememberLazyListState()
     val rows = remember(lines) { buildLyricRows(lines) }
     val stagger = remember(lines) { LyricsStagger(rows.size) }
+    LaunchedEffect(stagger) { stagger.run() }
     val rowOfLine = remember(lines, rows) {
         IntArray(lines.size).also { out ->
             for (r in rows.indices) {
