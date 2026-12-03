@@ -12,6 +12,7 @@ import app.musiku.data.Canvas
 import app.musiku.data.Library
 import app.musiku.data.LyricsRepo
 import app.musiku.data.OfflineDownloads
+import app.musiku.data.ProviderHealth
 import app.musiku.data.Spotify
 import app.musiku.data.SpotifyAuth
 import app.musiku.data.SpotifyImporter
@@ -77,6 +78,7 @@ class MusikuApp : Application() {
     val spotifyAuth: SpotifyAuth by lazy { SpotifyAuth(this, scope, http) }
     val spotify: Spotify by lazy { Spotify(http, spotifyAuth) }
     val canvas: Canvas by lazy { Canvas(this, http) }
+    val providerHealth: ProviderHealth by lazy { ProviderHealth(http) }
     val artistVideo: ArtistArtworkVideo by lazy { ArtistArtworkVideo(http) }
     val appleMotionVideo: AppleMotionVideo by lazy { AppleMotionVideo(this, http) }
     val importer: SpotifyImporter by lazy { SpotifyImporter(spotify, yt, library) }

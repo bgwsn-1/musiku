@@ -1,5 +1,11 @@
 package app.musiku.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +26,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -30,14 +38,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.painterResource
 import app.musiku.R
+import app.musiku.data.ProviderHealth
 import app.musiku.i18n.AppLanguage
 import app.musiku.i18n.AppStrings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,7 +96,9 @@ fun SettingsScreen(
     val spotifyUser by app.spotifyAuth.user.collectAsState()
     val artistVideoEnabled by app.library.artistVideoEnabled.collectAsState()
     val canvasStatus by app.canvas.status.collectAsState()
+    val providerHealthState by app.providerHealth.state.collectAsState()
     var license by remember { mutableStateOf(false) }
+    var showProviderHealth by remember { mutableStateOf(false) }
     val context = ctx
     val str = AppStrings.current
     var currentLang by remember { mutableStateOf(AppLanguage.getSaved(context)) }
@@ -246,6 +260,18 @@ fun SettingsScreen(
                     )
                     SettingsDivider()
                     SettingsRow(
+                        icon = MIcons.Link,
+                        tint = SysGreen,
+                        title = "Provider Health",
+                        subtitle = if (providerHealthState.checkedAtMs != null) {
+                            "${providerHealthState.onlineCount}/${providerHealthState.totalCount} sumber aktif"
+                        } else {
+                            "Cek ping & status sumber metadata, lirik & audio"
+                        },
+                        onClick = { showProviderHealth = true },
+                    )
+                    SettingsDivider()
+                    SettingsRow(
                         icon = MIcons.Download,
                         tint = SysBlue,
                         title = "Cek pembaruan",
@@ -281,6 +307,18 @@ fun SettingsScreen(
             }
         }
         BackButton(onBack)
+
+        AnimatedVisibility(
+            visible = showProviderHealth,
+            enter = slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut(),
+        ) {
+            ProviderHealthPage(
+                state = providerHealthState,
+                onRefresh = { app.providerHealth.refreshAll() },
+                onBack = { showProviderHealth = false },
+            )
+        }
     }
 
     if (license) {
@@ -374,4 +412,139 @@ private fun nextCfSec(cur: Int): Int {
     val presets = Library.CF_PRESETS
     val index = presets.indexOf(cur).let { if (it >= 0) it else 0 }
     return presets[(index + 1) % presets.size]
+}
+
+@Composable
+private fun ProviderHealthPage(
+    state: ProviderHealth.State,
+    onRefresh: suspend () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        if (state.checkedAtMs == null && !state.checking) onRefresh()
+    }
+
+    Box(Modifier.fillMaxSize().background(Tok.Window)) {
+        LazyColumn(
+            modifier = Modifier.navigationBarsPadding(),
+            contentPadding = PaddingValues(bottom = 40.dp),
+        ) {
+            item(key = "ph_header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 20.dp, end = 16.dp, top = 60.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Provider Health",
+                            color = Tok.Label1,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                        )
+                        Text(
+                            if (state.checking) {
+                                "Mengukur ping sumber..."
+                            } else if (state.checkedAtMs != null) {
+                                "${state.onlineCount} dari ${state.totalCount} sumber aktif"
+                            } else {
+                                "Menunggu pengecekan"
+                            },
+                            color = Tok.Label3,
+                            fontSize = 13.sp,
+                        )
+                    }
+                    TextButton(
+                        enabled = !state.checking,
+                        onClick = { scope.launch { onRefresh() } },
+                    ) {
+                        if (state.checking) {
+                            CircularProgressIndicator(
+                                color = Tok.Accent,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        } else {
+                            Text(
+                                "Tes Ulang",
+                                color = Tok.Accent,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+            }
+
+            ProviderHealth.Category.entries.forEach { category ->
+                val items = state.items.filter { it.category == category }
+                if (items.isNotEmpty()) {
+                    item(key = "ph_cat_${category.name}") {
+                        Spacer(Modifier.height(22.dp))
+                        SettingsGroup(category.title) {
+                            items.forEachIndexed { index, item ->
+                                if (index > 0) SettingsDivider()
+                                ProviderHealthRow(item)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        BackButton(onBack)
+    }
+}
+
+@Composable
+private fun ProviderHealthRow(item: ProviderHealth.ProviderStatus) {
+    val dotColor = when (item.status) {
+        ProviderHealth.Status.ONLINE -> SysGreen
+        ProviderHealth.Status.SLOW -> SysOrange
+        ProviderHealth.Status.DOWN -> SysRed
+        ProviderHealth.Status.PENDING -> SysGray
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(dotColor),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                item.name,
+                color = Tok.Label1,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                item.subtitle,
+                color = Tok.Label3,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            item.detail,
+            color = dotColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
