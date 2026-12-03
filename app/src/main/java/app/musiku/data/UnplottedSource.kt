@@ -6,6 +6,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
@@ -63,22 +64,85 @@ class UnplottedSource(baseClient: OkHttpClient) {
     fun resolveFlacBlocking(track: Track, preferHiRes: Boolean = true): Match? =
         (resolveFlacWithReasonBlocking(track, preferHiRes) as? ResolveResult.Ok)?.match
 
+    fun resolveMotionArtworkBlocking(track: Track, tall: Boolean = false): String? {
+        val cleanTitle = cleanQuery(track.title)
+        if (cleanTitle.isBlank()) return null
+        val cleanArtist = track.artist?.let(::cleanArtist).orEmpty()
+        val durationSec = parseDurationSec(track.duration)
+
+        val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec, requireLossless = false) ?: return null
+        val albumId = candidate.albumId ?: return null
+        val motion = albumMotionCache[albumId] ?: fetchAlbumMotion(albumId)?.also {
+            albumMotionCache[albumId] = it
+        } ?: return null
+
+        val rawPath = if (tall) {
+            motion.tallUrl ?: motion.squareUrl
+        } else {
+            motion.squareUrl ?: motion.tallUrl
+        } ?: return null
+
+        return when {
+            rawPath.startsWith("http://") || rawPath.startsWith("https://") -> rawPath
+            rawPath.startsWith("/") -> "$HOST_URL$rawPath"
+            else -> "$BASE_URL/$rawPath"
+        }
+    }
+
+    private data class AlbumMotion(
+        val squareUrl: String?,
+        val tallUrl: String?,
+    )
+
+    private val albumMotionCache = ConcurrentHashMap<String, AlbumMotion>()
+
+    private fun fetchAlbumMotion(albumId: String): AlbumMotion? {
+        val req = Request.Builder()
+            .url("$BASE_URL/album/$albumId")
+            .header("User-Agent", USER_AGENT)
+            .header("Referer", "$BASE_URL/")
+            .build()
+        val body = runCatching {
+            client.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                r.body?.string()
+            }
+        }.getOrNull() ?: return null
+
+        val album = runCatching { JSONObject(body).optJSONObject("album") }.getOrNull() ?: return null
+        val square = album.optString("squareVideoUrl", "").trim().takeIf { it.isNotEmpty() }
+        val tall = album.optString("tallVideoUrl", "").trim().takeIf { it.isNotEmpty() }
+        return AlbumMotion(square, tall)
+    }
+
     private data class Candidate(
         val id: String,
         val hasHiRes: Boolean,
         val hasLossless: Boolean,
+        val albumId: String? = null,
     )
 
-    private fun findBestMatch(title: String, artist: String, durationSec: Int?): Candidate? {
+    private fun findBestMatch(
+        title: String,
+        artist: String,
+        durationSec: Int?,
+        requireLossless: Boolean = true,
+    ): Candidate? {
         val primaryQuery = if (artist.isNotBlank()) "$title $artist" else title
-        search(primaryQuery, title, artist, durationSec)?.let { return it }
+        search(primaryQuery, title, artist, durationSec, requireLossless)?.let { return it }
         if (artist.isNotBlank()) {
-            return search(title, title, artist, durationSec)
+            return search(title, title, artist, durationSec, requireLossless)
         }
         return null
     }
 
-    private fun search(query: String, targetTitle: String, targetArtist: String, durationSec: Int?): Candidate? {
+    private fun search(
+        query: String,
+        targetTitle: String,
+        targetArtist: String,
+        durationSec: Int?,
+        requireLossless: Boolean = true,
+    ): Candidate? {
         val url = "$BASE_URL/search".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("format", "lossless")
@@ -119,7 +183,8 @@ class UnplottedSource(baseClient: OkHttpClient) {
             }
             val hasHiRes = "hi-res-lossless" in traits
             val hasLossless = "lossless" in traits
-            if (!hasHiRes && !hasLossless) continue
+            if (requireLossless && !hasHiRes && !hasLossless) continue
+            val albumId = item.optString("albumId", "").trim().takeIf { it.isNotEmpty() }
 
             // Duration guard: avoid live/remix/wrong-version mismatches.
             if (durationSec != null && durMs > 0L) {
@@ -152,7 +217,7 @@ class UnplottedSource(baseClient: OkHttpClient) {
 
             if (score > bestScore && score >= 60.0) {
                 bestScore = score
-                best = Candidate(id, hasHiRes, hasLossless)
+                best = Candidate(id, hasHiRes, hasLossless, albumId)
             }
         }
         return best
@@ -208,7 +273,8 @@ class UnplottedSource(baseClient: OkHttpClient) {
 
     companion object {
         private const val TAG = "UnplottedSource"
-        private const val BASE_URL = "https://music.unplotted.co/atmos"
+        private const val HOST_URL = "https://music.unplotted.co"
+        private const val BASE_URL = "$HOST_URL/atmos"
         private const val STOREFRONT = "id"
         private val NOISE_REGEX = Regex(
             "\\s*([(\\[]\\s*(official\\s*(music\\s*)?(video|audio|lyric\\s*video|visualizer)|lyrics?|audio|hd|4k|hq|mv|remastered(\\s*\\d{4})?|feat\\.?[^)\\]]*|ft\\.?[^)\\]]*)\\s*[)\\]])",

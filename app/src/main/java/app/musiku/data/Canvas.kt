@@ -40,6 +40,7 @@ class Canvas(private val ctx: Context, private val http: OkHttpClient) {
     private val misses = ConcurrentHashMap.newKeySet<String>()
 
     private val spotifyIds = ConcurrentHashMap<String, String>()
+    private val unplotted by lazy { UnplottedSource(http) }
 
     private var totpKey: ByteArray? = null
     private var totpVersion: String? = null
@@ -65,30 +66,47 @@ class Canvas(private val ctx: Context, private val http: OkHttpClient) {
     private val dir: File
         get() = File(ctx.cacheDir, "canvas").apply { mkdirs() }
 
-    private fun fileFor(track: Track) = File(dir, track.videoId + ".mp4")
+    private fun fileFor(track: Track, preferTall: Boolean = false) =
+        File(dir, track.videoId + (if (preferTall) "_tall" else "") + ".mp4")
+
+    private fun missKey(track: Track, preferTall: Boolean) =
+        "${track.videoId}:${if (preferTall) 1 else 0}"
 
     /** The already-downloaded video, if this track has one. Safe to call from composition. */
-    fun cached(track: Track): File? = fileFor(track).takeIf { it.isFile && it.length() > 0L }
+    fun cached(track: Track, preferTall: Boolean = false): File? =
+        fileFor(track, preferTall).takeIf { it.isFile && it.length() > 0L }
 
     /**
-     * Resolve and download the canvas for [track], or null when anything is missing. Runs on IO;
-     * the returned file is ready to hand to a player.
+     * Resolve and download the motion artwork / canvas for [track], or null when anything is missing.
+     * Prefers Unplotted Apple Music motion artwork (no Spotify cookie required), falling back to
+     * Spotify Canvas. Runs on IO; the returned file is ready to hand to a player.
      */
-    suspend fun video(track: Track): File? {
-        cached(track)?.let {
-            _status.value = "${track.title} — Canvas siap"
+    suspend fun video(track: Track, preferTall: Boolean = false): File? {
+        cached(track, preferTall)?.let {
+            _status.value = "${track.title} — Sampul animasi siap"
             return it
         }
-        if (track.videoId in misses) return null
+        val key = missKey(track, preferTall)
+        if (key in misses) return null
 
         return withContext(Dispatchers.IO) {
             try {
+                val target = fileFor(track, preferTall)
+                val unplottedFile = runCatching {
+                    unplotted.resolveMotionArtworkBlocking(track, tall = preferTall)
+                        ?.let { download(it, target) }
+                }.getOrNull()
+                if (unplottedFile != null) {
+                    _status.value = "${track.title} — Sampul animasi siap"
+                    return@withContext unplottedFile
+                }
+
                 val file = withToken { bearer ->
                     val id = spotifyIds[track.videoId] ?: search(bearer, track)?.also {
                         spotifyIds[track.videoId] = it
                     } ?: throw NoMatch()
                     when (val look = canvasUrl(bearer, id)) {
-                        is Lookup.Found -> download(look.url, fileFor(track))
+                        is Lookup.Found -> download(look.url, target)
                         Lookup.Empty -> throw NoCanvas()
                         is Lookup.Failed -> throw IOException(look.reason)
                     }
@@ -98,12 +116,12 @@ class Canvas(private val ctx: Context, private val http: OkHttpClient) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: NoMatch) {
-                misses += track.videoId
-                _status.value = "${track.title} — nggak ketemu di Spotify"
+                misses += key
+                _status.value = "${track.title} — sampul animasi tidak tersedia"
                 null
             } catch (e: NoCanvas) {
-                misses += track.videoId
-                _status.value = "${track.title} — lagu ini nggak punya Canvas"
+                misses += key
+                _status.value = "${track.title} — lagu ini nggak punya sampul animasi"
                 null
             } catch (e: Exception) {
                 // Network hiccups are not a verdict: retry the next time the player opens.

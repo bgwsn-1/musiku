@@ -440,7 +440,12 @@ private fun PlayerCoverSlot(
             if (it.isAttached) PlayerMorph.fullArtBounds = it.boundsInRoot()
         },
     ) {
-        CanvasOrArtwork(track = track, playing = playing, modifier = Modifier.fillMaxSize())
+        CanvasOrArtwork(
+            track = track,
+            playing = playing,
+            preferTall = hero,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 

@@ -171,7 +171,7 @@ fun SettingsScreen(
                         subtitle = if (lowDevice) {
                             "Mati selama mode perangkat rendah aktif"
                         } else {
-                            "Putar video Canvas Spotify di layar pemutar"
+                            "Putar video sampul animasi (Apple Music & Spotify Canvas) di layar pemutar"
                         },
                         checked = canvasEnabled && !lowDevice,
                         onCheckedChange = { app.library.setCanvasEnabled(it) },

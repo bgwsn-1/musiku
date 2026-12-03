@@ -36,21 +36,26 @@ import java.io.File
  * the artwork stays up until the video file exists, then crossfades into it.
  */
 @Composable
-fun CanvasOrArtwork(track: Track, playing: Boolean, modifier: Modifier = Modifier) {
+fun CanvasOrArtwork(
+    track: Track,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+    preferTall: Boolean = false,
+) {
     val app = LocalApp.current
     val lowDevice = LocalLowDevice.current
     val enabled by app.library.canvasEnabled.collectAsState()
     val active = enabled && !lowDevice
 
-    var video by remember(track.videoId, active) {
-        mutableStateOf(if (active) app.canvas.cached(track) else null)
+    var video by remember(track.videoId, active, preferTall) {
+        mutableStateOf(if (active) app.canvas.cached(track, preferTall) else null)
     }
-    LaunchedEffect(track.videoId, active) {
+    LaunchedEffect(track.videoId, active, preferTall) {
         if (!active) {
             video = null
             return@LaunchedEffect
         }
-        if (video == null) video = app.canvas.video(track)
+        if (video == null) video = app.canvas.video(track, preferTall)
     }
 
     val file = video
