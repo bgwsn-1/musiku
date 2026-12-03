@@ -177,7 +177,7 @@ class Library(private val ctx: Context, private val scope: CoroutineScope) {
     private val _shuffle = MutableStateFlow(false)
     private val _repeat = MutableStateFlow(0)
     private val _lowDevice = MutableStateFlow(false)
-    private val _canvasEnabled = MutableStateFlow(false)
+    private val _canvasEnabled = MutableStateFlow(true)
     private val _artistVideo = MutableStateFlow(false)
     private val _playerLook = MutableStateFlow(PlayerLook.Squared)
     private val _playerArtworkStyle = MutableStateFlow(PlayerArtworkStyle.Card)
@@ -279,7 +279,7 @@ class Library(private val ctx: Context, private val scope: CoroutineScope) {
             _shuffle.value = p[kShuffle] ?: false
             _repeat.value = (p[kRepeat] ?: 0).coerceIn(0, 2)
             _lowDevice.value = p[kLowDevice] ?: false
-            _canvasEnabled.value = p[kCanvasEnabled] ?: false
+            _canvasEnabled.value = p[kCanvasEnabled] ?: true
             _artistVideo.value = p[kArtistVideo] ?: false
             _playerLook.value = PlayerLook.entries.getOrElse(p[kPlayerLook] ?: 0) { PlayerLook.Squared }
             _playerArtworkStyle.value = PlayerArtworkStyle.from(p[kPlayerArtworkStyle] ?: 0)

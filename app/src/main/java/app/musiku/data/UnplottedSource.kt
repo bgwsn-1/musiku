@@ -70,23 +70,28 @@ class UnplottedSource(baseClient: OkHttpClient) {
         val cleanArtist = track.artist?.let(::cleanArtist).orEmpty()
         val durationSec = parseDurationSec(track.duration)
 
-        val candidate = findBestMatch(cleanTitle, cleanArtist, durationSec, requireLossless = false) ?: return null
-        val albumId = candidate.albumId ?: return null
-        val motion = albumMotionCache[albumId] ?: fetchAlbumMotion(albumId)?.also {
-            albumMotionCache[albumId] = it
-        } ?: return null
+        val candidates = findMatches(cleanTitle, cleanArtist, durationSec, requireLossless = false)
+        if (candidates.isEmpty()) return null
 
-        val rawPath = if (tall) {
-            motion.tallUrl ?: motion.squareUrl
-        } else {
-            motion.squareUrl ?: motion.tallUrl
-        } ?: return null
+        val albumIds = candidates.mapNotNull { it.albumId }.distinct().take(5)
+        for (albumId in albumIds) {
+            val motion = albumMotionCache[albumId] ?: fetchAlbumMotion(albumId)?.also {
+                albumMotionCache[albumId] = it
+            } ?: continue
 
-        return when {
-            rawPath.startsWith("http://") || rawPath.startsWith("https://") -> rawPath
-            rawPath.startsWith("/") -> "$HOST_URL$rawPath"
-            else -> "$BASE_URL/$rawPath"
+            val rawPath = if (tall) {
+                motion.tallUrl ?: motion.squareUrl
+            } else {
+                motion.squareUrl ?: motion.tallUrl
+            } ?: continue
+
+            return when {
+                rawPath.startsWith("http://") || rawPath.startsWith("https://") -> rawPath
+                rawPath.startsWith("/") -> "$HOST_URL$rawPath"
+                else -> "$BASE_URL/$rawPath"
+            }
         }
+        return null
     }
 
     private data class AlbumMotion(
@@ -127,22 +132,27 @@ class UnplottedSource(baseClient: OkHttpClient) {
         artist: String,
         durationSec: Int?,
         requireLossless: Boolean = true,
-    ): Candidate? {
+    ): Candidate? = findMatches(title, artist, durationSec, requireLossless).firstOrNull()
+
+    private fun findMatches(
+        title: String,
+        artist: String,
+        durationSec: Int?,
+        requireLossless: Boolean = true,
+    ): List<Candidate> {
         val primaryQuery = if (artist.isNotBlank()) "$title $artist" else title
-        search(primaryQuery, title, artist, durationSec, requireLossless)?.let { return it }
-        if (artist.isNotBlank()) {
-            return search(title, title, artist, durationSec, requireLossless)
-        }
-        return null
+        val primary = searchRanked(primaryQuery, title, artist, durationSec, requireLossless)
+        if (primary.isNotEmpty() || artist.isBlank()) return primary
+        return searchRanked(title, title, artist, durationSec, requireLossless)
     }
 
-    private fun search(
+    private fun searchRanked(
         query: String,
         targetTitle: String,
         targetArtist: String,
         durationSec: Int?,
         requireLossless: Boolean = true,
-    ): Candidate? {
+    ): List<Candidate> {
         val url = "$BASE_URL/search".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("format", "lossless")
@@ -159,14 +169,13 @@ class UnplottedSource(baseClient: OkHttpClient) {
                 if (!r.isSuccessful) return@use null
                 r.body?.string()
             }
-        }.getOrNull() ?: return null
+        }.getOrNull() ?: return emptyList()
 
-        val tracks = runCatching { JSONObject(body).optJSONArray("tracks") }.getOrNull() ?: return null
+        val tracks = runCatching { JSONObject(body).optJSONArray("tracks") }.getOrNull() ?: return emptyList()
         val normTargetTitle = normalize(targetTitle)
         val normTargetArtist = normalize(targetArtist)
 
-        var best: Candidate? = null
-        var bestScore = Double.NEGATIVE_INFINITY
+        val scored = mutableListOf<Pair<Double, Candidate>>()
 
         for (i in 0 until tracks.length()) {
             val item = tracks.optJSONObject(i) ?: continue
@@ -215,12 +224,11 @@ class UnplottedSource(baseClient: OkHttpClient) {
             }
             if (hasHiRes) score += 5.0
 
-            if (score > bestScore && score >= 60.0) {
-                bestScore = score
-                best = Candidate(id, hasHiRes, hasLossless, albumId)
+            if (score >= 60.0) {
+                scored.add(score to Candidate(id, hasHiRes, hasLossless, albumId))
             }
         }
-        return best
+        return scored.sortedByDescending { it.first }.map { it.second }
     }
 
     private fun warmTrack(id: String, format: String): Boolean {
