@@ -90,6 +90,8 @@ class PlayerController(
     private var historyTrackId: String? = null
     private var historyMaxMs = 0L
     private var historyRecorded = false
+    private val skippedTrackIds = HashSet<String>()
+    private val skippedArtists = HashSet<String>()
 
     private val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
@@ -291,6 +293,8 @@ class PlayerController(
         onTracksQueued(tracks)
         autoplayFrom = null
         errorStreak = 0
+        skippedTrackIds.clear()
+        skippedArtists.clear()
         withController { c ->
             c.setMediaItems(tracks.map { it.toMediaItem() }, start.coerceIn(0, tracks.lastIndex), 0L)
             c.prepare()
@@ -349,6 +353,13 @@ class PlayerController(
 
     fun next() = withController { c ->
         errorStreak = 0
+        val idx = c.currentMediaItemIndex
+        val cur = queueCache.getOrNull(idx)
+        val dur = c.duration
+        if (cur != null && dur > 45_000L && c.currentPosition in 1_000L..25_000L) {
+            skippedTrackIds.add(cur.videoId)
+            QueueRecommender.normalizeArtist(cur.artist)?.let { skippedArtists.add(it) }
+        }
         if (c.hasNextMediaItem()) c.seekToNextMediaItem() else say("Tidak ada lagu berikutnya")
     }
     fun prev() = withController {
@@ -385,19 +396,42 @@ class PlayerController(
         val c = controller ?: return
         if (!library.autoplay.value || fetchingRelated) return
         if (c.mediaItemCount == 0 || c.repeatMode != Player.REPEAT_MODE_OFF) return
-        if (c.mediaItemCount - c.currentMediaItemIndex - 1 > 0) return
-        val seed = c.currentMediaItem?.mediaId ?: return
+        // Pre-fill when <= 1 track remains so Crossfade & gapless always have the next track ready.
+        if (c.mediaItemCount - c.currentMediaItemIndex - 1 > 1) return
+        val curIdx = c.currentMediaItemIndex
+        val seedTrack = queueCache.getOrNull(curIdx) ?: return
+        val anchorTrackId = (curIdx - 1 downTo 0)
+            .asSequence()
+            .mapNotNull { queueCache.getOrNull(it) }
+            .firstOrNull { it.videoId !in skippedTrackIds && it.videoId != seedTrack.videoId }
+            ?.videoId
+        val seed = seedTrack.videoId
+        val excludeIds = queueCache.map { it.videoId }.toSet()
+        val signals = QueueRecommender.SessionSignals(
+            skippedTrackIds = skippedTrackIds.toSet(),
+            skippedArtists = skippedArtists.toSet(),
+            anchorTrackId = anchorTrackId,
+        )
         fetchingRelated = true
         scope.launch {
-            val related = runCatching { yt.related(seed) }.getOrDefault(emptyList())
+            val add = runCatching {
+                QueueRecommender.recommend(
+                    yt = yt,
+                    library = library,
+                    seedTrack = seedTrack,
+                    excludeIds = excludeIds,
+                    signals = signals,
+                    limit = 20,
+                )
+            }.getOrDefault(emptyList())
             val live = controller
-            if (live != null && live.currentMediaItem?.mediaId == seed) {
-                val have = queueCache.map { it.videoId }.toSet()
-                val add = related.filter { it.videoId !in have }.take(20)
-                if (add.isNotEmpty()) {
-                    onTracksQueued(add)
+            if (live != null && live.currentMediaItem?.mediaId == seed && add.isNotEmpty()) {
+                val liveIds = queueCache.map { it.videoId }.toSet()
+                val filtered = add.filter { it.videoId !in liveIds }
+                if (filtered.isNotEmpty()) {
+                    onTracksQueued(filtered)
                     if (autoplayFrom == null) autoplayFrom = live.mediaItemCount
-                    live.addMediaItems(add.map { it.toMediaItem() })
+                    live.addMediaItems(filtered.map { it.toMediaItem() })
                 }
             }
             fetchingRelated = false

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.musiku.player.QueueRecommender
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,7 +84,15 @@ fun RadioScreen() {
 
     fun playRadio(seed: Track) {
         scope.launch {
-            val related = runCatching { app.yt.related(seed.videoId) }.getOrDefault(emptyList())
+            val related = runCatching {
+                QueueRecommender.recommend(
+                    yt = app.yt,
+                    library = app.library,
+                    seedTrack = seed,
+                    excludeIds = setOf(seed.videoId),
+                    limit = 24,
+                )
+            }.getOrDefault(emptyList())
             val queue = (listOf(seed) + related).distinctBy { it.videoId }
             app.player.playTracks(queue, 0)
         }
@@ -274,9 +283,6 @@ fun RadioStationScreen(
 ) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val load by rememberLoad(seedId) { app.yt.related(seedId).distinctBy { it.videoId }.take(24) }
-    val title = seedTitle.ifBlank { "Radio" }
-    val stationTitle = "Radio for $title"
     val seedTrack = remember(seedId, seedTitle, seedArtist, seedThumbnail) {
         Track(
             videoId = seedId,
@@ -285,10 +291,29 @@ fun RadioStationScreen(
             thumbs = seedThumbnail.ifBlank { null },
         )
     }
+    val load by rememberLoad(seedId) {
+        QueueRecommender.recommend(
+            yt = app.yt,
+            library = app.library,
+            seedTrack = seedTrack,
+            excludeIds = setOf(seedId),
+            limit = 24,
+        )
+    }
+    val title = seedTitle.ifBlank { "Radio" }
+    val stationTitle = "Radio for $title"
 
     fun playRadio(seed: Track = seedTrack, queue: List<Track>? = null) {
         scope.launch {
-            val tracks = queue ?: runCatching { app.yt.related(seed.videoId) }.getOrDefault(emptyList())
+            val tracks = queue ?: runCatching {
+                QueueRecommender.recommend(
+                    yt = app.yt,
+                    library = app.library,
+                    seedTrack = seed,
+                    excludeIds = setOf(seed.videoId),
+                    limit = 24,
+                )
+            }.getOrDefault(emptyList())
             val list = (listOf(seed) + tracks).distinctBy { it.videoId }
             val idx = list.indexOfFirst { it.videoId == seed.videoId }.coerceAtLeast(0)
             app.player.playTracks(list, idx)
