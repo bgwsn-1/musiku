@@ -27,6 +27,7 @@ import app.musiku.MainActivity
 import app.musiku.MusikuApp
 import app.musiku.eq.audio.CustomEqualizerAudioProcessor
 import app.musiku.eq.audio.EightDAudioProcessor
+import app.musiku.eq.audio.KaraokeAudioProcessor
 import app.musiku.eq.audio.LoudnessAudioProcessor
 import app.musiku.eq.audio.ReverbAudioProcessor
 import app.musiku.eq.audio.SpatialAudioProcessor
@@ -78,6 +79,7 @@ class PlaybackService : MediaSessionService() {
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink {
                 val processors: Array<AudioProcessor> = arrayOf(
+                    KaraokeAudioProcessor(app.audioFx),
                     eqProcessor,
                     mixerProcessor,
                     StageAudioProcessor(app.audioFx),

@@ -21,7 +21,7 @@ target_link_libraries(mochypass usb1 log dl)
 # 16 kb pages on android 15 phones need the segments aligned to them
 target_link_options(mochypass PRIVATE "-Wl,-z,max-page-size=16384")
 
-add_library(mochystage SHARED stage/splitter.cpp stage/hrtf.cpp stage/tail.cpp stage/engine.cpp stage/stage_jni.cpp)
+add_library(mochystage SHARED stage/splitter.cpp stage/hrtf.cpp stage/tail.cpp stage/engine.cpp stage/karaoke.cpp stage/stage_jni.cpp)
 # o3 lets the compiler vectorise the ear filters, the biggest cost of the room
 target_compile_options(mochystage PRIVATE -O3 -ffp-contract=fast -Wall -fvisibility=hidden)
 target_link_options(mochystage PRIVATE "-Wl,-z,max-page-size=16384")

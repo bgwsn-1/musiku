@@ -2,11 +2,14 @@
 #include <jni.h>
 
 #include "engine.h"
+#include "karaoke.h"
 
 using stage::Engine;
+using stage::KaraokeEngine;
 
 namespace {
 Engine* engineOf(jlong handle) { return reinterpret_cast<Engine*>(handle); }
+KaraokeEngine* karaokeOf(jlong handle) { return reinterpret_cast<KaraokeEngine*>(handle); }
 }
 
 extern "C" {
@@ -65,6 +68,41 @@ Java_app_musiku_eq_stage_StageNative_clear(JNIEnv*, jobject, jlong handle) {
 JNIEXPORT void JNICALL
 Java_app_musiku_eq_stage_StageNative_destroy(JNIEnv*, jobject, jlong handle) {
     delete engineOf(handle);
+}
+
+// ---- karaoke vocal remover ---------------------------------------------------------------
+
+JNIEXPORT jlong JNICALL
+Java_app_musiku_eq_audio_KaraokeNative_create(JNIEnv*, jobject, jint sampleRate) {
+    if (sampleRate <= 0) return 0;
+    return reinterpret_cast<jlong>(new KaraokeEngine(sampleRate));
+}
+
+JNIEXPORT void JNICALL
+Java_app_musiku_eq_audio_KaraokeNative_setParams(JNIEnv*, jobject, jlong handle, jboolean enabled, jfloat vocalLevel) {
+    if (KaraokeEngine* k = karaokeOf(handle)) {
+        k->setParams(enabled == JNI_TRUE, vocalLevel);
+    }
+}
+
+JNIEXPORT jboolean JNICALL
+Java_app_musiku_eq_audio_KaraokeNative_process(JNIEnv* env, jobject, jlong handle, jobject input, jint inputOffset,
+                                               jobject output, jint frames) {
+    KaraokeEngine* k = karaokeOf(handle);
+    auto* in = static_cast<uint8_t*>(env->GetDirectBufferAddress(input));
+    auto* out = static_cast<int16_t*>(env->GetDirectBufferAddress(output));
+    if (k == nullptr || in == nullptr || out == nullptr || frames <= 0) return JNI_TRUE;
+    return k->process(reinterpret_cast<const int16_t*>(in + inputOffset), out, frames) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_app_musiku_eq_audio_KaraokeNative_clear(JNIEnv*, jobject, jlong handle) {
+    if (KaraokeEngine* k = karaokeOf(handle)) k->clear();
+}
+
+JNIEXPORT void JNICALL
+Java_app_musiku_eq_audio_KaraokeNative_destroy(JNIEnv*, jobject, jlong handle) {
+    delete karaokeOf(handle);
 }
 
 }

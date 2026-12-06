@@ -1,6 +1,7 @@
 package app.musiku.eq
 
 import app.musiku.eq.audio.EightDParams
+import app.musiku.eq.audio.KaraokeParams
 import app.musiku.eq.audio.LoudnessParams
 import app.musiku.eq.audio.ReplayGainParams
 import app.musiku.eq.audio.ReverbParams
@@ -8,9 +9,34 @@ import app.musiku.eq.audio.SpatialParams
 import app.musiku.eq.audio.VolumeCurve
 import app.musiku.eq.stage.StageNative
 import app.musiku.eq.stage.StageParams
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** the audio fx settings every player's effects read at the start of each buffer */
 class AudioFxService constructor() {
+    @Volatile
+    var karaoke: KaraokeParams = KaraokeParams()
+
+    private val _karaokeFlow = MutableStateFlow(KaraokeParams())
+    val karaokeFlow: StateFlow<KaraokeParams> = _karaokeFlow.asStateFlow()
+
+    fun setKaraokeEnabled(enabled: Boolean) {
+        val next = _karaokeFlow.value.copy(enabled = enabled)
+        karaoke = next
+        _karaokeFlow.value = next
+    }
+
+    fun toggleKaraoke() {
+        setKaraokeEnabled(!_karaokeFlow.value.enabled)
+    }
+
+    fun setKaraokeVocalLevel(level: Float) {
+        val next = _karaokeFlow.value.copy(vocalLevel = level.coerceIn(0f, 1f))
+        karaoke = next
+        _karaokeFlow.value = next
+    }
+
     @Volatile
     var eightD: EightDParams = EightDParams()
 

@@ -18,6 +18,8 @@ data class NowPlayingState(
     val sleepLabel: String? = null,
     val lyricsOpen: Boolean = false,
     val queueOpen: Boolean = false,
+    val karaoke: Boolean = false,
+    val karaokeVocalLevel: Float = 0f,
 )
 
 /** Everything the screen can ask for; the host wires these to the real player later. */
@@ -32,6 +34,8 @@ class NowPlayingActions(
     val onRepeat: () -> Unit = {},
     val onLyrics: () -> Unit = {},
     val onQueue: () -> Unit = {},
+    val onKaraoke: () -> Unit = {},
+    val onKaraokeVocalLevel: (Float) -> Unit = {},
     val onShare: () -> Unit = {},
     val onPlayNext: () -> Unit = {},
     val onAddToQueue: () -> Unit = {},

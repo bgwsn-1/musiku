@@ -656,6 +656,7 @@ private fun NowPlayingHost(app: MusikuApp, ui: UiState) {
     val bgStyle by app.library.playerBackgroundStyle.collectAsState()
     val layoutOrder by app.library.playerLayoutOrder.collectAsState()
     val hiddenSlots by app.library.playerLayoutHidden.collectAsState()
+    val karaoke by app.audioFx.karaokeFlow.collectAsState()
     val track = ps.current ?: return
     val lyrics by rememberLyrics(track, ps.durationSec)
 
@@ -683,6 +684,8 @@ private fun NowPlayingHost(app: MusikuApp, ui: UiState) {
         sleepLabel = ps.sleepLabel,
         lyricsOpen = ui.panel == Panel.Lyrics,
         queueOpen = ui.panel == Panel.Queue,
+        karaoke = karaoke.enabled,
+        karaokeVocalLevel = karaoke.vocalLevel,
     )
 
     val p = app.player
@@ -697,6 +700,8 @@ private fun NowPlayingHost(app: MusikuApp, ui: UiState) {
         onRepeat = p::cycleRepeat,
         onLyrics = { ui.panel = if (ui.panel == Panel.Lyrics) null else Panel.Lyrics },
         onQueue = { ui.panel = if (ui.panel == Panel.Queue) null else Panel.Queue },
+        onKaraoke = app.audioFx::toggleKaraoke,
+        onKaraokeVocalLevel = app.audioFx::setKaraokeVocalLevel,
         onShare = { scope.launch { runCatching { shareTrack(ctx, track, if (ps.durationSec > 0) pos / ps.durationSec else 0f) } } },
         onPlayNext = { p.enqueue(track, next = true) },
         onAddToQueue = { p.enqueue(track, next = false) },

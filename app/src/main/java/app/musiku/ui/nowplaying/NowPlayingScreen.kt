@@ -889,6 +889,9 @@ private fun PlayerTabs(state: NowPlayingState, actions: NowPlayingActions, botto
         TabSlot(Modifier.weight(1f), state.lyricsOpen, onClick = actions.onLyrics) { m, c ->
             Glyph(R.drawable.flamingo_lyrics, tint = c, modifier = m, contentDescription = "Lirik")
         }
+        TabSlot(Modifier.weight(1f), state.karaoke, onClick = actions.onKaraoke) { m, c ->
+            Icon(MIcons.Mic, contentDescription = "Mode Karaoke", tint = c, modifier = m)
+        }
         TabSlot(Modifier.weight(1f), state.shuffle, onClick = actions.onShuffle) { m, c ->
             Glyph(R.drawable.shuffle, tint = c, modifier = m, contentDescription = "Acak")
         }
