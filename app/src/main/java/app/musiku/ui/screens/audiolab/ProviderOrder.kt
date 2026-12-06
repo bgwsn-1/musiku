@@ -79,7 +79,7 @@ fun ProviderOrder(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(Color(0xFF1A1A1C))
             .padding(12.dp),
     ) {
@@ -129,7 +129,7 @@ fun ProviderOrder(
                             }
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(if (isDragged) Color(0xFF242428) else Color(0xFF111113))
                             .clickable { onTap(id) }
                             .padding(start = 16.dp, end = 6.dp),

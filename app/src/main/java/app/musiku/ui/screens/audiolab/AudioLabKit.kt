@@ -95,12 +95,14 @@ import app.musiku.ui.component.reveal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.font.FontFamily
 import kotlin.math.roundToInt
 import app.musiku.ui.theme.SfPro
 import app.musiku.ui.theme.Tok
@@ -108,29 +110,33 @@ import kotlinx.coroutines.flow.first
 import app.musiku.ui.component.RemoteFocus
 
 object LabColors {
-    val Chassis = Color(0xFF090A0D)
-    val Card = Color(0xFF13151B)
-    val Panel = Color(0xFF0E1015)
-    val Stage = Color(0xFF0B0C10)
-    val Edge = Color(0xFF262A36)
-    val StageLine = Color(0xFF222633)
-    val Signal = Color(0xFFFF5A36)
-    val SignalFill = Color(0x26FF5A36)
-    val Live = Color(0xFF2CE69B)
-    val LiveFill = Color(0x1F2CE69B)
-    val Row = Color(0xFF191C24)
-    val RowSelected = Color(0x28FF5A36)
-    val Chip = Color(0xFF191C24)
-    val Primary = Color(0xFFF4F5F8)
-    val Secondary = Color(0xFF9096A8)
-    val Faint = Color(0xFF565C6E)
-    val Ink = Color(0xFFC2C6D4)
+    val Card = Color(0xFF1C1C1E)
+    val Stage = Color(0xFF141416)
+    val StageLine = Color(0x1FFFFFFF)
+    val Row = Color(0x14FFFFFF)
+    val RowSelected = Color(0x22FA233B)
+    val Chip = Color(0x16FFFFFF)
+    val Primary = Color(0xFFF5F5F7)
+    val Secondary = Color(0xFF98989F)
+    val Faint = Color(0xFF636366)
+    val Ink = Color(0xFFD1D1D6)
 
-    /** Equalizer node palette tuned for obsidian studio rack surfaces. */
+    // Apple iOS system palette
+    val SysRed = Color(0xFFFF453A)
+    val SysOrange = Color(0xFFFF9F0A)
+    val SysPink = Color(0xFFFF375F)
+    val SysPurple = Color(0xFFBF5AF2)
+    val SysBlue = Color(0xFF0A84FF)
+    val SysTeal = Color(0xFF40C8E0)
+    val SysGreen = Color(0xFF30D158)
+    val SysIndigo = Color(0xFF5E5CE6)
+    val SysGray = Color(0xFF8E8E93)
+
+    /** Equalizer node palette tuned for Apple Music UI. */
     val Nodes = listOf(
-        Color(0xFFFF5A36), Color(0xFFFF9F1C), Color(0xFFFFD166), Color(0xFF2CE69B),
-        Color(0xFF38BDF8), Color(0xFF60A5FA), Color(0xFF818CF8), Color(0xFFC084FC),
-        Color(0xFFF472B6), Color(0xFFFB7185),
+        Color(0xFFFF375F), Color(0xFFFF9F0A), Color(0xFFFFD60A), Color(0xFF30D158),
+        Color(0xFF40C8E0), Color(0xFF0A84FF), Color(0xFF5E5CE6), Color(0xFFBF5AF2),
+        Color(0xFFFF2D55), Color(0xFFFF453A),
     )
 
     fun node(index: Int) = Nodes[index.mod(Nodes.size)]
@@ -139,21 +145,20 @@ object LabColors {
 @Composable
 fun LabCard(
     modifier: Modifier = Modifier,
-    padding: Dp = 14.dp,
+    padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LabColors.Card)
-            .border(1.dp, LabColors.Edge, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Tok.Surface)
             .padding(padding),
         content = content,
     )
 }
 
-/** recessed dark OLED instrument bay, bounded so animations repaint only themselves */
+/** subtle recessed canvas for live graphs and visualizers, bounded so animations repaint only themselves */
 @Composable
 fun LabStage(
     modifier: Modifier = Modifier,
@@ -164,9 +169,9 @@ fun LabStage(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(LabColors.Stage)
-            .border(1.dp, LabColors.StageLine, RoundedCornerShape(8.dp))
+            .border(0.5.dp, Tok.Hairline, RoundedCornerShape(16.dp))
             .damageBoundary(),
     ) {
         content()
@@ -217,93 +222,57 @@ fun LabToggleRow(
         animationSpec = tween(durationMillis = 450),
         label = "labHighlight",
     )
-    val ledColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> LabColors.Faint.copy(alpha = 0.35f)
-            checked -> LabColors.Live
-            else -> LabColors.Edge
-        },
-        animationSpec = tween(180),
-        label = "ledColor",
-    )
-    val pillBg by animateColorAsState(
-        targetValue = if (checked && enabled) LabColors.LiveFill else LabColors.Panel,
-        animationSpec = tween(180),
-        label = "pillBg",
-    )
-    val pillBorder by animateColorAsState(
-        targetValue = if (checked && enabled) LabColors.Live.copy(alpha = 0.65f) else LabColors.Edge,
-        animationSpec = tween(180),
-        label = "pillBorder",
-    )
+    val highlightAccent = Tok.Accent
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(if (highlightKey != null) Modifier.bringIntoViewRequester(requester).onPlaced { placement.coords = it } else Modifier)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .drawBehind {
                 if (highlightAlpha > 0.01f) {
-                    drawRect(color = LabColors.Signal.copy(alpha = 0.22f * highlightAlpha))
+                    drawRect(color = highlightAccent.copy(alpha = 0.16f * highlightAlpha))
                 }
             }
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .width(if (leadingDot) 4.dp else 3.dp)
-                .height(22.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(ledColor),
-        )
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 fontFamily = SfPro,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = if (enabled) LabColors.Primary else LabColors.Faint,
+                fontWeight = FontWeight.Medium,
+                fontSize = 16.sp,
+                color = if (enabled) Tok.Label1 else Tok.Label3,
             )
             if (subtitle != null && !hideDescriptions) {
                 Text(
                     text = subtitle,
                     fontFamily = SfPro,
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp,
-                    color = if (enabled) LabColors.Secondary else LabColors.Faint,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    color = Tok.Label3,
                 )
             }
         }
         Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .width(54.dp)
-                .height(28.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(pillBg)
-                .border(1.dp, pillBorder, RoundedCornerShape(6.dp))
-                .clickable(enabled = enabled) { onCheckedChange(!checked) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = if (checked) "ON" else "OFF",
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                letterSpacing = 0.6.sp,
-                color = when {
-                    !enabled -> LabColors.Faint
-                    checked -> LabColors.Live
-                    else -> LabColors.Secondary
-                },
-            )
-        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = LabColors.SysGreen,
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Tok.Fill2,
+                uncheckedBorderColor = Color.Transparent,
+            ),
+        )
     }
 }
 
-/** precision studio fader: calibrated rail, signal fill (unipolar or center-zero), and machined cap */
+/** authentic Apple iOS smooth pill slider with elevated circular thumb */
 @Composable
 fun LabSlider(
     label: String,
@@ -321,48 +290,31 @@ fun LabSlider(
     val bipolar = valueRange.start < 0f && valueRange.endInclusive > 0f
     val zeroFraction = if (bipolar) ((0f - valueRange.start) / span).coerceIn(0f, 1f) else 0f
 
-    fun emitFromX(xPx: Float, widthPx: Float) {
-        if (!enabled || widthPx <= 1f) return
-        val rawFrac = (xPx / widthPx).coerceIn(0f, 1f)
-        val snappedFrac = if (steps > 0) {
-            val segments = steps + 1
-            (rawFrac * segments).roundToInt().toFloat() / segments.toFloat()
-        } else {
-            rawFrac
-        }
-        onValueChange((valueRange.start + snappedFrac * span).coerceIn(valueRange.start, valueRange.endInclusive))
-    }
-
     var trackWidthPx by remember { mutableFloatStateOf(1f) }
     val latestOnChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
+    val accentColor = Tok.Accent
+    val inactiveColor = Tok.Fill2
+    val disabledColor = Tok.Label3.copy(alpha = 0.35f)
 
     Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
                 fontFamily = SfPro,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                color = if (enabled) LabColors.Primary else LabColors.Faint,
+                fontWeight = FontWeight.Normal,
+                fontSize = 15.sp,
+                color = if (enabled) Tok.Label1 else Tok.Label3,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(LabColors.Stage)
-                    .border(1.dp, LabColors.StageLine, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = valueText,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = if (enabled) LabColors.Signal else LabColors.Faint,
-                )
-            }
+            Text(
+                text = valueText,
+                fontFamily = SfPro,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                color = if (enabled) Tok.Label2 else Tok.Label3,
+            )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -387,75 +339,58 @@ fun LabSlider(
                 },
         ) {
             val cy = size.height / 2f
-            val capW = 12.dp.toPx()
-            val capH = 22.dp.toPx()
-            val pad = capW / 2f
+            val thumbR = 10.dp.toPx()
+            val pad = thumbR + 1.dp.toPx()
             val railW = (size.width - pad * 2f).coerceAtLeast(1f)
-            val railH = 5.dp.toPx()
+            val railH = 4.dp.toPx()
 
-            // Calibrated tick marks under the rail
-            val tickCount = if (steps in 1..20) steps + 1 else 10
-            for (i in 0..tickCount) {
-                val tx = pad + railW * (i.toFloat() / tickCount)
-                val major = i == 0 || i == tickCount || (bipolar && i == tickCount / 2)
-                drawLine(
-                    color = if (major) LabColors.Faint else LabColors.Edge,
-                    start = Offset(tx, cy - railH / 2f - 4.dp.toPx()),
-                    end = Offset(tx, cy - railH / 2f - (if (major) 8.dp.toPx() else 6.dp.toPx())),
-                    strokeWidth = 1.dp.toPx(),
-                )
-            }
-
-            // Recessed rail slot
+            // Smooth rounded Apple track
             drawRoundRect(
-                color = LabColors.Stage,
+                color = inactiveColor,
                 topLeft = Offset(pad, cy - railH / 2f),
                 size = Size(railW, railH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                cornerRadius = CornerRadius(railH / 2f, railH / 2f),
             )
 
-            // Active signal bar
+            // Active fill
             val thumbX = pad + railW * fraction
             val anchorX = pad + railW * zeroFraction
             val fillLeft = minOf(anchorX, thumbX)
             val fillWidth = (maxOf(anchorX, thumbX) - fillLeft).coerceAtLeast(0f)
             if (fillWidth > 0.5f) {
                 drawRoundRect(
-                    color = if (enabled) LabColors.Signal else LabColors.Faint,
+                    color = if (enabled) accentColor else disabledColor,
                     topLeft = Offset(fillLeft, cy - railH / 2f),
                     size = Size(fillWidth, railH),
-                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                    cornerRadius = CornerRadius(railH / 2f, railH / 2f),
                 )
             }
 
-            // Machined rectangular fader cap with center index groove
-            drawRoundRect(
-                color = if (enabled) LabColors.Primary else LabColors.Faint,
-                topLeft = Offset(thumbX - capW / 2f, cy - capH / 2f),
-                size = Size(capW, capH),
-                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+            // Soft shadow + pure white iOS circular knob
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.22f),
+                radius = thumbR + 1.dp.toPx(),
+                center = Offset(thumbX, cy + 1.dp.toPx()),
             )
-            drawLine(
-                color = LabColors.Chassis,
-                start = Offset(thumbX, cy - capH / 2f + 4.dp.toPx()),
-                end = Offset(thumbX, cy + capH / 2f - 4.dp.toPx()),
-                strokeWidth = 1.5.dp.toPx(),
+            drawCircle(
+                color = if (enabled) Color.White else Color.White.copy(alpha = 0.6f),
+                radius = thumbR,
+                center = Offset(thumbX, cy),
             )
         }
     }
 }
 
-/** recessed inner control well for faders and options */
+/** clean iOS inner grouped well for sliders and options */
 @Composable
 fun LabPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(LabColors.Panel)
-            .border(1.dp, LabColors.StageLine, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(Tok.Fill1)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }
@@ -474,21 +409,13 @@ fun LabCollapsible(visible: Boolean, content: @Composable ColumnScope.() -> Unit
 
 @Composable
 fun LabSectionLabel(text: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(LabColors.Signal),
-        )
-        Spacer(Modifier.width(8.dp))
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
             fontFamily = SfPro,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            letterSpacing = 0.2.sp,
-            color = LabColors.Ink,
+            color = Tok.Label3,
             modifier = Modifier.weight(1f),
         )
         actions()
@@ -510,13 +437,13 @@ fun LabTextAction(text: String, iconRes: Int? = null, enabled: Boolean = true, b
             val turn = if (busy) rememberInfiniteTransition(label = "busy")
                 .animateFloat(0f, 360f, infiniteRepeatable(tween(800, easing = LinearEasing)), label = "turn") else null
             Icon(
-                painterResource(iconRes), null, tint = if (enabled) Color.White else LabColors.Faint,
+                painterResource(iconRes), null, tint = if (enabled) Tok.Accent else Tok.Label3,
                 modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn?.value ?: 0f },
             )
             Spacer(Modifier.width(6.dp))
         }
         Text(text, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-            color = if (enabled) Color.White else LabColors.Faint)
+            color = if (enabled) Tok.Accent else Tok.Label3)
     }
 }
 
@@ -549,30 +476,27 @@ fun LabChips(
 
 @Composable
 private fun LabChipPill(chip: LabChip, selected: Boolean, onSelect: (String) -> Unit, onLongPress: ((String) -> Unit)?) {
-    val bg by animateColorAsState(if (selected) LabColors.SignalFill else LabColors.Chip, tween(160), label = "chipBg")
-    val fg by animateColorAsState(if (selected) LabColors.Primary else LabColors.Secondary, tween(160), label = "chipFg")
-    val border by animateColorAsState(if (selected) LabColors.Signal else LabColors.Edge, tween(160), label = "chipBorder")
+    val bg by animateColorAsState(if (selected) Tok.Accent else Tok.Fill1, tween(160), label = "chipBg")
+    val fg by animateColorAsState(if (selected) Color.White else Tok.Label1, tween(160), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .height(34.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(50))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(6.dp))
             .then(
                 if (onLongPress != null) Modifier.combinedClickableCompat(
                     interaction, onClick = { onSelect(chip.key) }, onLongClick = { onLongPress(chip.key) },
                 ) else Modifier.clickable(interaction, null) { onSelect(chip.key) }
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val indicatorColor = chip.dot ?: if (selected) LabColors.Signal else null
-        if (indicatorColor != null) {
-            Box(Modifier.size(6.dp).clip(RoundedCornerShape(2.dp)).background(indicatorColor))
+        if (chip.dot != null) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(if (selected) Color.White else chip.dot))
             Spacer(Modifier.width(7.dp))
         }
-        Text(chip.label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = fg, maxLines = 1)
+        Text(chip.label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = fg, maxLines = 1)
     }
 }
 
@@ -585,76 +509,71 @@ private fun Modifier.combinedClickableCompat(
     Modifier.combinedClickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick, onLongClick = onLongClick)
 )
 
-/** machined recessed switch bank with active indicator plate */
+/** authentic iOS UISegmentedControl */
 @Composable
 fun LabSegmented(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 40.dp,
+    height: Dp = 38.dp,
 ) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(8.dp))
-            .background(LabColors.Panel)
-            .border(1.dp, LabColors.Edge, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(11.dp))
+            .background(Tok.Fill1)
             .padding(3.dp),
     ) {
         val segment = maxWidth / options.size.coerceAtLeast(1)
-        val offset by animateDpAsState(segment * selectedIndex, spring(dampingRatio = 0.85f, stiffness = 560f), label = "segment")
+        val offset by animateDpAsState(segment * selectedIndex, spring(dampingRatio = 0.85f, stiffness = 540f), label = "segment")
         Box(
             Modifier
                 .offset(x = offset)
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(5.dp))
-                .background(LabColors.Row)
-                .border(1.dp, LabColors.Signal.copy(alpha = 0.7f), RoundedCornerShape(5.dp)),
-        ) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 2.dp)
-                    .width(20.dp)
-                    .height(2.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(LabColors.Signal),
-            )
-        }
+                .shadow(2.dp, RoundedCornerShape(8.dp), ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.14f))
+                .clip(RoundedCornerShape(8.dp))
+                .background(Tok.Surface),
+        )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, label ->
-                val color by animateColorAsState(if (index == selectedIndex) LabColors.Primary else LabColors.Secondary, tween(160), label = "segText")
+                val color by animateColorAsState(if (index == selectedIndex) Tok.Label1 else Tok.Label2, tween(160), label = "segText")
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(5.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable(remember { MutableInteractionSource() }, null) { onSelect(index) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = color,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        label,
+                        fontFamily = SfPro,
+                        fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = color,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
 }
 
-/** machined icon badge */
+/** authentic iOS colored squircle glyph tile */
 @Composable
-fun LabGlyph(iconRes: Int, modifier: Modifier = Modifier, size: Dp = 32.dp) {
+fun LabGlyph(iconRes: Int, modifier: Modifier = Modifier, size: Dp = 30.dp, tint: Color = Tok.Accent) {
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(7.dp))
-            .background(LabColors.SignalFill)
-            .border(1.dp, LabColors.Signal.copy(alpha = 0.45f), RoundedCornerShape(7.dp)),
+            .background(tint),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(iconRes), null, tint = LabColors.Signal, modifier = Modifier.size(size * 0.56f))
+        Icon(painterResource(iconRes), null, tint = Color.White, modifier = Modifier.size(size * 0.58f))
     }
 }
 
@@ -763,7 +682,7 @@ fun LabSelect(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val chevron by animateFloatAsState(if (open) 180f else 0f, spring(dampingRatio = 0.8f, stiffness = 420f), label = "chevron")
-    val edge by animateColorAsState(if (open) LabSelectEdgeOpen else LabSelectEdge, tween(180), label = "selectEdge")
+    val edge by animateColorAsState(if (open) Tok.Accent.copy(alpha = 0.45f) else Tok.Hairline, tween(180), label = "selectEdge")
     val listScroll = rememberScrollState()
     val rowHeight = with(LocalDensity.current) { LabSelectRowHeight.roundToPx() }
     val bringIntoView = remember { BringIntoViewRequester() }
@@ -783,13 +702,13 @@ fun LabSelect(
             .fillMaxWidth()
             .bringIntoViewRequester(bringIntoView)
             .clip(LabSelectShape)
-            .background(LabSelectColor)
-            .border(1.dp, edge, LabSelectShape),
+            .background(Tok.Fill1)
+            .border(0.5.dp, edge, LabSelectShape),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(48.dp)
                 .clickable { open = !open }
                 .padding(start = 16.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -797,9 +716,9 @@ fun LabSelect(
             Text(
                 text = options.getOrNull(selectedIndex).orEmpty(),
                 fontFamily = SfPro,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
-                color = if (selectedIndex == mutedIndex) LabColors.Secondary else LabColors.Primary,
+                color = if (selectedIndex == mutedIndex) Tok.Label3 else Tok.Label1,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -807,7 +726,7 @@ fun LabSelect(
             Icon(
                 painter = painterResource(app.musiku.R.drawable.expand_more),
                 contentDescription = contentDescription,
-                tint = if (open) Color.White else LabColors.Secondary,
+                tint = if (open) Tok.Accent else Tok.Label3,
                 modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = chevron },
             )
         }
@@ -817,7 +736,7 @@ fun LabSelect(
             exit = shrinkVertically(tween(200, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) + fadeOut(tween(120)),
         ) {
             Column {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(LabSelectEdge))
+                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(0.33.dp).background(Tok.Hairline))
                 Column(
                     Modifier
                         .heightIn(max = maxListHeight)
@@ -840,7 +759,7 @@ fun LabSelect(
     }
 }
 
-// one option in the open list: the picked one sits on a lighter row with a filled check at its end
+// one option in the open list: the picked one sits on a subtle Apple accent tint with an accent checkmark
 @Composable
 private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
     Row(
@@ -848,7 +767,7 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(LabSelectRowHeight)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (picked) LabColors.Row else Color.Transparent)
+            .background(if (picked) Tok.AccentFill else Color.Transparent)
             .selectable(selected = picked, role = Role.RadioButton, onClick = onClick)
             .padding(start = 10.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -856,17 +775,15 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
         Text(
             text = label,
             fontFamily = SfPro,
-            fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 15.sp,
-            color = if (picked) LabColors.Primary else LabColors.Secondary,
+            color = if (picked) Tok.Accent else Tok.Label1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (picked) {
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(painterResource(app.musiku.R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-            }
+            Icon(painterResource(app.musiku.R.drawable.check), contentDescription = null, tint = Tok.Accent, modifier = Modifier.size(18.dp))
         }
     }
 }

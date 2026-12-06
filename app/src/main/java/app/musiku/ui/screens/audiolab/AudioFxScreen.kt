@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -54,6 +52,7 @@ import app.musiku.eq.MinSpeed
 import app.musiku.eq.ReverbPresets
 import app.musiku.eq.audio.SpatialMode
 import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.Tok
 import app.musiku.utils.rememberPreference
 import app.musiku.viewmodels.AudioLabViewModel
 import kotlinx.coroutines.Dispatchers
@@ -81,93 +80,81 @@ fun AudioFxScreen(
         title = LabTitle(
             stringResource(R.string.fx_title_audio),
             "FX",
-            secondBadge = if (effects.isEmpty()) "BYPASS" else "${effects.size} ON",
+            secondBadge = if (effects.isEmpty()) null else "${effects.size} Aktif",
         ),
-        subtitle = if (effects.isEmpty()) "Semua modul efek sedang mati" else "${effects.size} modul aktif di rack pemrosesan",
+        subtitle = if (effects.isEmpty()) "Semua efek sedang mati" else "${effects.size} efek aktif",
         onBack = { navController.navigateUp() },
     ) {
         if (effects.isNotEmpty()) {
-            ActiveFxPatchbay(effects)
+            ActiveFxStrip(effects)
             Spacer(Modifier.height(14.dp))
         }
 
         FxPresetsSection(viewModel)
 
-        Spacer(Modifier.height(18.dp))
-        LabSheetTitle("Spatial & Routing")
+        Spacer(Modifier.height(20.dp))
+        LabSheetTitle("Spasial & Ruang")
         app.musiku.ui.screens.audiolab.stage.StageCard(viewModel) { navController.navigate("audio_stage") }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         app.musiku.ui.screens.audiolab.mixer.MixerCard(onOpen = { navController.navigate("audio_mixer") })
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         SpatialCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         EightDAudioCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         AtmosCard(viewModel = viewModel)
 
-        Spacer(Modifier.height(18.dp))
-        LabSheetTitle("Tone, Space & Dynamics")
+        Spacer(Modifier.height(20.dp))
+        LabSheetTitle("Nada & Dinamika")
         ReverbCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         LoudnessCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         MonoCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         SpeedCard(viewModel)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         VolumeCard(viewModel)
     }
 }
 
 @Composable
-private fun ActiveFxPatchbay(effects: List<ActiveEffect>) {
+private fun ActiveFxStrip(effects: List<ActiveEffect>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(LabColors.Stage)
-            .border(1.dp, LabColors.Edge, RoundedCornerShape(10.dp))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "CHAIN",
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
-            color = LabColors.Faint,
-        )
         effects.forEach { fx ->
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(LabColors.SignalFill)
-                    .border(1.dp, LabColors.Signal.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .clip(RoundedCornerShape(50))
+                    .background(Tok.AccentFill)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     Modifier
-                        .size(5.dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(LabColors.Signal),
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Tok.Accent),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(7.dp))
                 Text(
                     text = stringResource(effectLabelRes(fx.key)),
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = SfPro,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = LabColors.Primary,
+                    fontSize = 12.sp,
+                    color = Tok.Accent,
                 )
             }
         }
     }
 }
 
-/** compact studio rack module: header first; live OLED visualizer & faders unfold when engaged */
+/** Apple iOS inset-grouped effect card: header first, live visualizer and controls unfold smoothly when enabled */
 @Composable
 internal fun EffectCard(
     picture: @Composable () -> Unit,
@@ -176,23 +163,12 @@ internal fun EffectCard(
     options: @Composable ColumnScope.() -> Unit,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LabColors.Card)
-            .border(
-                width = 1.dp,
-                color = if (expanded) LabColors.Signal.copy(alpha = 0.5f) else LabColors.Edge,
-                shape = RoundedCornerShape(12.dp),
-            )
-            .padding(12.dp),
-    ) {
+    LabCard(padding = 14.dp) {
         header()
         LabCollapsible(expanded) {
-            Spacer(Modifier.height(10.dp))
-            LabStage(height = 110.dp) { picture() }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
+            LabStage(height = 116.dp) { picture() }
+            Spacer(Modifier.height(12.dp))
             options()
         }
         footer?.invoke(this)
@@ -446,8 +422,8 @@ private fun spatializerState(context: Context): Int = runCatching {
 private fun SupportPill(label: String, value: String) {
     Column {
         Text(label.uppercase(), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
-            letterSpacing = 1.sp, color = LabColors.Faint)
-        Text(value, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = LabColors.Secondary)
+            letterSpacing = 0.8.sp, color = Tok.Label3)
+        Text(value, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tok.Label2)
     }
 }
 
@@ -473,18 +449,18 @@ private fun SpeedCard(viewModel: AudioLabViewModel) {
     EffectCard(
         picture = { SpeedPicture(playback) },
         header = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.fx_speed_title), fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White)
+                    Text(stringResource(R.string.fx_speed_title), fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = Tok.Label1)
                     Text(
                         stringResource(if (playback.preservePitch) R.string.fx_pitch_stays else R.string.fx_pitch_follows),
-                        fontFamily = SfPro, fontSize = 12.sp, color = LabColors.Secondary,
+                        fontFamily = SfPro, fontSize = 13.sp, color = Tok.Label3,
                     )
                 }
                 StepButton("−") { viewModel.updatePlayback { it.copy(speed = ((it.speed - 0.05f) * 100).roundToInt() / 100f) } }
                 Text(
                     String.format("%.2f×", playback.speed),
-                    fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White,
+                    fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Tok.Label1,
                     modifier = Modifier.padding(horizontal = 10.dp),
                 )
                 StepButton("+") { viewModel.updatePlayback { it.copy(speed = ((it.speed + 0.05f) * 100).roundToInt() / 100f) } }
@@ -547,10 +523,10 @@ private fun SpeedCard(viewModel: AudioLabViewModel) {
 @Composable
 private fun StepButton(label: String, onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(32.dp).clip(CircleShape).background(LabColors.Row).clickable(onClick = onClick),
+        modifier = Modifier.size(32.dp).clip(CircleShape).background(Tok.Fill1).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+        Text(label, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Tok.Label1)
     }
 }
 

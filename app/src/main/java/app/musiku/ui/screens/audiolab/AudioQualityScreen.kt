@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -211,39 +210,36 @@ internal fun ProviderLogo(logo: Int?, size: Int, name: String? = null) {
 
 @Composable
 internal fun QualityRow(title: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) LabColors.SignalFill else LabColors.Panel, tween(180), label = "row")
-    val border by animateColorAsState(if (selected) LabColors.Signal.copy(alpha = 0.65f) else LabColors.StageLine, tween(180), label = "rowBorder")
-    val alpha by animateFloatAsState(if (enabled) 1f else 0.35f, tween(220), label = "enabled")
-    val check by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 540f), label = "check")
+    val bg by animateColorAsState(if (selected) Tok.AccentFill else Color.Transparent, tween(180), label = "row")
+    val alpha by animateFloatAsState(if (enabled) 1f else 0.38f, tween(220), label = "enabled")
+    val check by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.65f, stiffness = 520f), label = "check")
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { this.alpha = alpha }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .width(3.dp)
-                .height(22.dp)
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(if (selected) LabColors.Signal else LabColors.Edge),
-        )
-        Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = LabColors.Primary)
-            Text(description, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 15.sp, color = LabColors.Secondary)
+            Text(
+                title,
+                fontFamily = SfPro,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 15.sp,
+                color = if (selected) Tok.Accent else Tok.Label1,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(description, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 16.sp, color = Tok.Label3)
         }
         Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier.size(20.dp).graphicsLayer { scaleX = check; scaleY = check; this.alpha = check },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.check), null, tint = LabColors.Signal, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.check), null, tint = Tok.Accent, modifier = Modifier.size(18.dp))
         }
     }
 }

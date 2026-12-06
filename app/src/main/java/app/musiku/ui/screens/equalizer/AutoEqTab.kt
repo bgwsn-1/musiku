@@ -401,7 +401,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(LabColors.Row)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -143,54 +143,43 @@ fun SubSettingsScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF090A0D)),
+                .background(app.musiku.ui.theme.Tok.Window)
+                .verticalScroll(scroll)
+                .padding(top = statusTop + 12.dp, bottom = navBottom + 96.dp, start = 16.dp, end = 16.dp),
         ) {
-            Column(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF13151B))
-                    .padding(top = statusTop),
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onBack)
+                    .padding(vertical = 6.dp, horizontal = 2.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(app.musiku.ui.theme.Tok.GlassFillStrong)
+                        .border(0.5.dp, app.musiku.ui.theme.glassEdgeBrush(), CircleShape),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF0E1015))
-                            .border(1.dp, Color(0xFF262A36), RoundedCornerShape(8.dp))
-                            .clickable(onClick = onBack),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_back_ios),
-                            contentDescription = backLabel,
-                            tint = Color(0xFFF4F5F8),
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = title,
-                        color = Color(0xFFF4F5F8),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                    Icon(
+                        painter = painterResource(R.drawable.arrow_back_ios),
+                        contentDescription = backLabel,
+                        tint = app.musiku.ui.theme.Tok.Label1,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF262A36)))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = title,
+                    color = app.musiku.ui.theme.Tok.Label1,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
+                )
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(top = 16.dp, bottom = navBottom + 96.dp, start = 16.dp, end = 16.dp),
-            ) {
-                content()
-            }
+            Spacer(Modifier.height(14.dp))
+            content()
         }
     }
 }

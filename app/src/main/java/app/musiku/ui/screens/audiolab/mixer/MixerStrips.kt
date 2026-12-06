@@ -120,7 +120,7 @@ private fun BusStrip(bus: MixBus, meters: MixerMeterState, store: MixerStore, on
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(StripWidth)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(LabColors.Row)
             .padding(vertical = 10.dp),
     ) {
@@ -338,8 +338,8 @@ private fun AddBusTile(onAdd: () -> Unit) {
         modifier = Modifier
             .width(StripWidth)
             .height(FaderHeight + 200.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .border(1.dp, LabColors.Edge, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, LabColors.StageLine, RoundedCornerShape(18.dp))
             .clickable(onClick = onAdd),
     ) {
         Icon(painterResource(R.drawable.add), null, tint = LabColors.Primary, modifier = Modifier.size(28.dp))

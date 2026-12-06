@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -78,9 +79,9 @@ import app.musiku.playback.audio.UsbDacReader
 import app.musiku.playback.audio.pass.AudioPass
 import app.musiku.playback.audio.pass.PassBlocker
 import app.musiku.playback.audio.pass.UsbDriver
-import app.musiku.ui.component.AppSwitch
 import app.musiku.ui.component.LocalZoomOutOverlayState
 import app.musiku.ui.theme.SfPro
+import app.musiku.ui.theme.Tok
 import app.musiku.utils.rememberEnumPreference
 import app.musiku.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
@@ -301,52 +302,43 @@ private fun StatusCard(shown: Shown, mixerRate: Int?, onPermission: () -> Unit) 
         Shown.Nothing -> R.string.audiopass_status_none
     }
     val connected = shown !is Shown.Nothing
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(LabColors.Stage)
-            .border(1.dp, if (connected) LabColors.Live.copy(alpha = 0.45f) else LabColors.Edge, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-    ) {
+    LabCard(padding = 18.dp) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                stringResource(R.string.audiopass_status_label).uppercase(),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp,
-                color = LabColors.Secondary,
+                stringResource(R.string.audiopass_status_label),
+                fontFamily = SfPro,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = Tok.Label3,
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (connected) LabColors.LiveFill else LabColors.Panel)
-                    .border(1.dp, if (connected) LabColors.Live.copy(alpha = 0.55f) else LabColors.StageLine, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                    .clip(RoundedCornerShape(50))
+                    .background(if (connected) LabColors.SysGreen.copy(alpha = 0.16f) else Tok.Fill1)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = if (connected) "LOCKED" else "INTERNAL",
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 9.sp,
-                    color = if (connected) LabColors.Live else LabColors.Faint,
+                    text = if (connected) "Terhubung" else "Internal",
+                    fontFamily = SfPro,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = if (connected) LabColors.SysGreen else Tok.Label3,
                 )
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(status),
-            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp,
-            letterSpacing = (-0.02).em, color = LabColors.Primary,
+            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp,
+            letterSpacing = (-0.02).em, color = Tok.Label1,
         )
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(LabColors.StageLine))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(0.33.dp).background(Tok.Hairline))
+        Spacer(Modifier.height(14.dp))
         when (shown) {
             is Shown.Dac -> InfoRows(dacRows(shown.details, mixerRate))
             is Shown.Bluetooth -> BluetoothDetails(shown.state, onPermission)
@@ -412,7 +404,7 @@ private fun ColumnScope.BluetoothDetails(state: BluetoothCodecWatcher.State, onP
                 Note(
                     if (better != null) stringResource(R.string.audiopass_bt_better, better, state.codec.name)
                     else stringResource(R.string.audiopass_bt_ldac_low, ldacLabel(ldac!!)),
-                    color = Color.White,
+                    color = Tok.Label1,
                 )
                 Spacer(Modifier.height(10.dp))
                 val developerOn = remember { developerOptionsOn(context) }
@@ -473,87 +465,81 @@ private fun ldacLabel(quality: LdacQuality): String =
 private fun developerOptionsOn(context: Context): Boolean =
     Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
-/** a key and its value per line, in the monospace the mocks use for raw facts */
+/** clean Apple iOS key-value specs rows */
 @Composable
 private fun InfoRows(rows: List<Pair<String, String>>) {
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { (key, value) ->
-            Row {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Text(
-                    key.uppercase(),
-                    fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 15.sp, letterSpacing = 0.04.em,
-                    color = LabColors.Faint, modifier = Modifier.width(104.dp),
+                    key,
+                    fontFamily = SfPro, fontSize = 13.sp, lineHeight = 18.sp,
+                    color = Tok.Label3, modifier = Modifier.width(106.dp),
                 )
-                Text(value, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp, color = Color(0xFFD1D1D6))
+                Text(
+                    value,
+                    fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp,
+                    color = Tok.Label1,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Note(text: String, color: Color = LabColors.Secondary) {
-    Text(text, fontFamily = SfPro, fontSize = 12.sp, lineHeight = 16.sp, color = color)
+private fun Note(text: String, color: Color = Tok.Label3) {
+    Text(text, fontFamily = SfPro, fontSize = 13.sp, lineHeight = 18.sp, color = color)
 }
 
 @Composable
 private fun PillButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (enabled) LabColors.SignalFill else LabColors.Panel)
-            .border(1.dp, if (enabled) LabColors.Signal.copy(alpha = 0.6f) else LabColors.StageLine, RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(50))
+            .background(if (enabled) Tok.Accent else Tok.Fill1)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
-            text, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp,
-            color = if (enabled) LabColors.Signal else LabColors.Faint,
+            text, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+            color = if (enabled) Color.White else Tok.Label3,
         )
     }
 }
 
 // ---- options -----------------------------------------------------------------------------
 
-/** half-width machined hardware toggle tile */
+/** half-width Apple iOS toggle card */
 @Composable
 private fun OptionTile(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(LabColors.Card)
-            .border(1.dp, if (checked) LabColors.Live.copy(alpha = 0.55f) else LabColors.Edge, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Tok.Surface)
             .clickable { onChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
         ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (checked) LabColors.Live else LabColors.Edge),
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = LabColors.SysGreen,
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = Tok.Fill2,
+                    uncheckedBorderColor = Color.Transparent,
+                ),
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (checked) LabColors.LiveFill else LabColors.Panel)
-                    .border(1.dp, if (checked) LabColors.Live.copy(alpha = 0.6f) else LabColors.StageLine, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = if (checked) "ON" else "OFF",
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    color = if (checked) LabColors.Live else LabColors.Secondary,
-                )
-            }
         }
-        Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-        Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, color = LabColors.Primary)
+        Spacer(Modifier.weight(1f).heightIn(min = 10.dp))
+        Text(title, fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, color = Tok.Label1)
     }
 }
 
@@ -594,7 +580,7 @@ private fun PassthroughCard(
             }
             statusLine(status)?.let { line ->
                 Spacer(Modifier.height(10.dp))
-                Box(Modifier.padding(horizontal = 6.dp)) { Note(line, color = Color(0xFFD1D1D6)) }
+                Box(Modifier.padding(horizontal = 6.dp)) { Note(line, color = Tok.Label2) }
                 Spacer(Modifier.height(4.dp))
             }
         }
@@ -628,7 +614,7 @@ private fun DirectUsbCard(
         Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
             Text(
                 stringResource(R.string.audiopass_usb_title),
-                fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
+                fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Tok.Label1,
             )
             Spacer(Modifier.height(4.dp))
             when (permitted) {
@@ -674,7 +660,7 @@ private fun UsbDriverPicker() {
     Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
         Text(
             stringResource(R.string.audiopass_usb_driver),
-            fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White,
+            fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Tok.Label1,
         )
         Spacer(Modifier.height(8.dp))
         LabSelect(
@@ -716,12 +702,12 @@ internal fun androidName(sdk: Int): String = when (sdk) {
 
 @Composable
 private fun BlockersCard(active: Set<PassBlocker>, lossyToo: Boolean, canRestore: Boolean, onClear: () -> Unit, onRestore: () -> Unit) {
-    LabCard(padding = 20.dp) {
+    LabCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Text(
                 stringResource(if (active.isEmpty()) R.string.audiopass_blockers_clear_title else R.string.audiopass_blockers_title),
-                fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp,
-                color = Color.White, modifier = Modifier.weight(1f),
+                fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp,
+                color = Tok.Label1, modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(10.dp))
             PillButton(stringResource(R.string.audiopass_blockers_button), enabled = active.isNotEmpty(), onClick = onClear)
@@ -730,12 +716,12 @@ private fun BlockersCard(active: Set<PassBlocker>, lossyToo: Boolean, canRestore
         PassBlocker.entries.forEach { blocker ->
             val on = blocker in active
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(if (on) Color.White else LabColors.Faint))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (on) Tok.Accent else Tok.Label3.copy(alpha = 0.45f)))
                 Spacer(Modifier.width(10.dp))
                 Text(
                     stringResource(blocker.label),
-                    fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    color = if (on) Color.White else LabColors.Faint,
+                    fontFamily = SfPro, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                    color = if (on) Tok.Label1 else Tok.Label3,
                 )
             }
         }
