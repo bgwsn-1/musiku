@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -299,20 +300,53 @@ private fun StatusCard(shown: Shown, mixerRate: Int?, onPermission: () -> Unit) 
         Shown.Wired -> R.string.audiopass_status_wired
         Shown.Nothing -> R.string.audiopass_status_none
     }
-    LabCard(padding = 20.dp) {
-        Text(
-            stringResource(R.string.audiopass_status_label),
-            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 20.sp,
-            letterSpacing = (-0.02).em, color = Color(0xFF8E8E93),
-        )
+    val connected = shown !is Shown.Nothing
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(LabColors.Stage)
+            .border(1.dp, if (connected) LabColors.Live.copy(alpha = 0.45f) else LabColors.Edge, RoundedCornerShape(12.dp))
+            .padding(16.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.audiopass_status_label).uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 1.sp,
+                color = LabColors.Secondary,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (connected) LabColors.LiveFill else LabColors.Panel)
+                    .border(1.dp, if (connected) LabColors.Live.copy(alpha = 0.55f) else LabColors.StageLine, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (connected) "LOCKED" else "INTERNAL",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    color = if (connected) LabColors.Live else LabColors.Faint,
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
             stringResource(status),
-            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp,
-            letterSpacing = (-0.03).em, color = Color.White,
+            fontFamily = SfPro, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp,
+            letterSpacing = (-0.02).em, color = LabColors.Primary,
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(LabColors.StageLine))
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         when (shown) {
             is Shown.Dac -> InfoRows(dacRows(shown.details, mixerRate))
             is Shown.Bluetooth -> BluetoothDetails(shown.state, onPermission)
@@ -465,33 +499,61 @@ private fun Note(text: String, color: Color = LabColors.Secondary) {
 private fun PillButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (enabled) Color(0xFF3A3A3F) else LabColors.Chip)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (enabled) LabColors.SignalFill else LabColors.Panel)
+            .border(1.dp, if (enabled) LabColors.Signal.copy(alpha = 0.6f) else LabColors.StageLine, RoundedCornerShape(6.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
         Text(
-            text, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-            color = if (enabled) Color.White else LabColors.Faint,
+            text, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+            color = if (enabled) LabColors.Signal else LabColors.Faint,
         )
     }
 }
 
 // ---- options -----------------------------------------------------------------------------
 
-/** half-width card with its name over a switch, two to a row as in the mock */
+/** half-width machined hardware toggle tile */
 @Composable
 private fun OptionTile(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(LabColors.Card)
+            .border(1.dp, if (checked) LabColors.Live.copy(alpha = 0.55f) else LabColors.Edge, RoundedCornerShape(10.dp))
             .clickable { onChange(!checked) }
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {
-        Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp, color = Color.White)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (checked) LabColors.Live else LabColors.Edge),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (checked) LabColors.LiveFill else LabColors.Panel)
+                    .border(1.dp, if (checked) LabColors.Live.copy(alpha = 0.6f) else LabColors.StageLine, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (checked) "ON" else "OFF",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    color = if (checked) LabColors.Live else LabColors.Secondary,
+                )
+            }
+        }
         Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-        AppSwitch(checked = checked, onCheckedChange = onChange)
+        Text(title, fontFamily = SfPro, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, color = LabColors.Primary)
     }
 }
 

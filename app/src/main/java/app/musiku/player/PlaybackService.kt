@@ -60,7 +60,7 @@ class PlaybackService : MediaSessionService() {
     private var crossfade: CrossfadeEngine? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private fun createExoPlayer(handleAudioFocus: Boolean): ExoPlayer {
+    private fun createExoPlayer(handleBecomingNoisy: Boolean): ExoPlayer {
         val app = application as MusikuApp
         val eqProcessor = CustomEqualizerAudioProcessor()
         app.equalizerService.addAudioProcessor(eqProcessor)
@@ -169,9 +169,9 @@ class PlaybackService : MediaSessionService() {
                     .setUsage(C.USAGE_MEDIA)
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build(),
-                handleAudioFocus,
+                /* handleAudioFocus = */ false,
             )
-            .setHandleAudioBecomingNoisy(handleAudioFocus)
+            .setHandleAudioBecomingNoisy(handleBecomingNoisy)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
     }
@@ -179,7 +179,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val app = application as MusikuApp
-        activePlayer = createExoPlayer(handleAudioFocus = true)
+        activePlayer = createExoPlayer(handleBecomingNoisy = true)
 
         val open = PendingIntent.getActivity(
             this, 0,
@@ -207,7 +207,7 @@ class PlaybackService : MediaSessionService() {
         crossfade = CrossfadeEngine(
             scope = serviceScope,
             active = { activePlayer },
-            standby = { standbyPlayer ?: createExoPlayer(handleAudioFocus = false).also { standbyPlayer = it } },
+            standby = { standbyPlayer ?: createExoPlayer(handleBecomingNoisy = false).also { standbyPlayer = it } },
             onHandoff = ::adoptPlayer,
             isEnabled = { app.library.crossfade.value },
             fadeDurationMs = { app.library.cfSec.value * 1000L },

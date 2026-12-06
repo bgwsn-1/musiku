@@ -39,7 +39,7 @@ internal fun StageCard(viewModel: AudioLabViewModel, onOpen: () -> Unit) {
                 onCheckedChange = { on -> viewModel.updateStage { it.copy(enabled = on) } },
             )
         },
-        expanded = false,
+        expanded = stage.enabled,
         options = {},
         footer = {
             Row(Modifier.fillMaxWidth()) {

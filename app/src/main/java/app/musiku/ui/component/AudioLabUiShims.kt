@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -142,41 +143,54 @@ fun SubSettingsScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
-                .verticalScroll(scroll)
-                .padding(top = statusTop + 12.dp, bottom = navBottom + 96.dp, start = 16.dp, end = 16.dp),
+                .background(Color(0xFF090A0D)),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onBack)
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .fillMaxWidth()
+                    .background(Color(0xFF13151B))
+                    .padding(top = statusTop),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1E1E21)),
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_back_ios),
-                        contentDescription = backLabel,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp),
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0E1015))
+                            .border(1.dp, Color(0xFF262A36), RoundedCornerShape(8.dp))
+                            .clickable(onClick = onBack),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back_ios),
+                            contentDescription = backLabel,
+                            tint = Color(0xFFF4F5F8),
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = title,
+                        color = Color(0xFFF4F5F8),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF262A36)))
             }
-            Spacer(Modifier.height(16.dp))
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(top = 16.dp, bottom = navBottom + 96.dp, start = 16.dp, end = 16.dp),
+            ) {
+                content()
+            }
         }
     }
 }

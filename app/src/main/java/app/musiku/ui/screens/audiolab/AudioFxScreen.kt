@@ -8,7 +8,10 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -73,35 +78,96 @@ fun AudioFxScreen(
     val effects = activeEffects(reverb, loudness, spatial, eightD, playback, volume, stage)
 
     AudioLabPage(
-        title = LabTitle(stringResource(R.string.fx_title_audio), "FX", firstSize = 40.sp, secondSize = 84.sp, firstDim = true),
+        title = LabTitle(
+            stringResource(R.string.fx_title_audio),
+            "FX",
+            secondBadge = if (effects.isEmpty()) "BYPASS" else "${effects.size} ON",
+        ),
+        subtitle = if (effects.isEmpty()) "Semua modul efek sedang mati" else "${effects.size} modul aktif di rack pemrosesan",
         onBack = { navController.navigateUp() },
-        art = { hidden -> FxCardStack(effects, hidden) },
     ) {
+        if (effects.isNotEmpty()) {
+            ActiveFxPatchbay(effects)
+            Spacer(Modifier.height(14.dp))
+        }
+
         FxPresetsSection(viewModel)
-        Spacer(Modifier.height(24.dp))
+
+        Spacer(Modifier.height(18.dp))
+        LabSheetTitle("Spatial & Routing")
         app.musiku.ui.screens.audiolab.stage.StageCard(viewModel) { navController.navigate("audio_stage") }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         app.musiku.ui.screens.audiolab.mixer.MixerCard(onOpen = { navController.navigate("audio_mixer") })
-        Spacer(Modifier.height(14.dp))
-        ReverbCard(viewModel)
-        Spacer(Modifier.height(14.dp))
-        EightDAudioCard(viewModel)
-        Spacer(Modifier.height(14.dp))
-        LoudnessCard(viewModel)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         SpatialCard(viewModel)
-        Spacer(Modifier.height(14.dp))
-        MonoCard(viewModel)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
+        EightDAudioCard(viewModel)
+        Spacer(Modifier.height(10.dp))
         AtmosCard(viewModel = viewModel)
-        Spacer(Modifier.height(14.dp))
+
+        Spacer(Modifier.height(18.dp))
+        LabSheetTitle("Tone, Space & Dynamics")
+        ReverbCard(viewModel)
+        Spacer(Modifier.height(10.dp))
+        LoudnessCard(viewModel)
+        Spacer(Modifier.height(10.dp))
+        MonoCard(viewModel)
+        Spacer(Modifier.height(10.dp))
         SpeedCard(viewModel)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         VolumeCard(viewModel)
     }
 }
 
-/** the shape every effect takes: picture, switch, then its options */
+@Composable
+private fun ActiveFxPatchbay(effects: List<ActiveEffect>) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(LabColors.Stage)
+            .border(1.dp, LabColors.Edge, RoundedCornerShape(10.dp))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "CHAIN",
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = LabColors.Faint,
+        )
+        effects.forEach { fx ->
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(LabColors.SignalFill)
+                    .border(1.dp, LabColors.Signal.copy(alpha = 0.55f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(LabColors.Signal),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(effectLabelRes(fx.key)),
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    color = LabColors.Primary,
+                )
+            }
+        }
+    }
+}
+
+/** compact studio rack module: header first; live OLED visualizer & faders unfold when engaged */
 @Composable
 internal fun EffectCard(
     picture: @Composable () -> Unit,
@@ -110,11 +176,22 @@ internal fun EffectCard(
     options: @Composable ColumnScope.() -> Unit,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    LabCard(padding = 14.dp) {
-        LabStage(height = 132.dp) { picture() }
-        Spacer(Modifier.height(10.dp))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(LabColors.Card)
+            .border(
+                width = 1.dp,
+                color = if (expanded) LabColors.Signal.copy(alpha = 0.5f) else LabColors.Edge,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(12.dp),
+    ) {
         header()
         LabCollapsible(expanded) {
+            Spacer(Modifier.height(10.dp))
+            LabStage(height = 110.dp) { picture() }
             Spacer(Modifier.height(10.dp))
             options()
         }

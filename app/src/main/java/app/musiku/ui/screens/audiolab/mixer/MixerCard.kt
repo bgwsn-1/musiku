@@ -68,7 +68,7 @@ internal fun MixerCard(onOpen: () -> Unit, viewModel: MixerViewModel = app.musik
                 onCheckedChange = viewModel.store::setEnabled,
             )
         },
-        expanded = false,
+        expanded = state.enabled,
         options = {},
         footer = {
             Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
